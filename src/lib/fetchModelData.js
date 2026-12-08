@@ -1,3 +1,5 @@
+import axios from "axios";
+
 const TOKEN_KEY = "photo_sharing_token";
 const USER_KEY = "photo_sharing_user";
 
@@ -47,78 +49,59 @@ function normalizeUrl(url) {
   return url.startsWith("/") ? url : `/${url}`;
 }
 
-async function parseErrorMessage(res) {
-  const text = await res.text();
-  if (!text) {
-    return `Request failed with status ${res.status}`;
-  }
-  try {
-    const parsed = JSON.parse(text);
-    return parsed.message || parsed.error || text;
-  } catch (e) {
-    return text;
-  }
-}
+export const api = axios.create();
 
-function buildAuthHeaders(extraHeaders = {}) {
-  const headers = { ...extraHeaders };
+api.interceptors.request.use((config) => {
   const token = getStoredToken();
   if (token) {
-    headers.Authorization = `Bearer ${token}`;
+    config.headers.Authorization = `Bearer ${token}`;
   }
-  return headers;
-}
+  return config;
+});
 
-async function request(url, options = {}) {
-  const targetUrl = normalizeUrl(url);
-  const res = await fetch(targetUrl, {
-    ...options,
-    headers: buildAuthHeaders(options.headers || {}),
-  });
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    if (status === 401) {
+      clearAuthSession();
+      window.dispatchEvent(new Event("auth-unauthorized"));
+    }
 
-  if (res.status === 401) {
-    clearAuthSession();
-    window.dispatchEvent(new Event("auth-unauthorized"));
-    const message = await parseErrorMessage(res);
-    const error = new Error(message);
-    error.status = 401;
-    throw error;
+    const resData = error.response?.data;
+    let message = error.message || "Request failed";
+    if (typeof resData === "string" && resData.trim()) {
+      message = resData;
+    } else if (resData && (resData.message || resData.error)) {
+      message = resData.message || resData.error;
+    }
+
+    const err = new Error(message);
+    err.status = status;
+    return Promise.reject(err);
   }
-
-  if (!res.ok) {
-    const message = await parseErrorMessage(res);
-    const error = new Error(message);
-    error.status = res.status;
-    throw error;
-  }
-
-  const contentType = res.headers.get("content-type") || "";
-  const data = contentType.includes("application/json")
-    ? await res.json()
-    : await res.text();
-
-  return { data };
-}
+);
 
 function fetchModel(url) {
-  return request(url, { method: "GET" });
+  return api.get(normalizeUrl(url));
 }
 
 export function postModel(url, body = {}) {
-  return request(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  return api.post(normalizeUrl(url), body);
+}
+
+export function patchModel(url, body = {}) {
+  return api.patch(normalizeUrl(url), body);
+}
+
+export function deleteModel(url) {
+  return api.delete(normalizeUrl(url));
 }
 
 export function uploadPhoto(file) {
   const formData = new FormData();
   formData.append("uploadedphoto", file);
-  return request("/photos/new", {
-    method: "POST",
-    body: formData,
-  });
+  return api.post("/photos/new", formData);
 }
 
 export default fetchModel;
