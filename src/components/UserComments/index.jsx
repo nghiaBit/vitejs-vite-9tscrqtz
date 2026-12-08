@@ -1,11 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Box,
-  Card,
-  CardActionArea,
-  Divider,
-  Typography,
-} from "@mui/material";
+import { Box, Card, CardActionArea, Divider, Typography } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
 import fetchModel, { getImageUrl } from "../../lib/fetchModelData";
 import "./styles.css";
@@ -50,12 +44,12 @@ function UserComments() {
   }
 
   return (
-    <Box sx={{ p: 2 }}>
-      <Typography variant="h5" sx={{ mb: 2, fontWeight: 600 }}>
+    <Box className="usercomments-container">
+      <Typography variant="h5" className="usercomments-title">
         {user ? `Comments by ${user.first_name} ${user.last_name}` : "User Comments"}
       </Typography>
 
-      <Divider sx={{ mb: 3 }} />
+      <Divider className="usercomments-divider" />
 
       {comments.length === 0 ? (
         <Typography variant="body1" color="text.secondary">
@@ -63,35 +57,19 @@ function UserComments() {
         </Typography>
       ) : (
         comments.map((item) => (
-          <Card
-            key={item._id}
-            variant="outlined"
-            sx={{
-              mb: 2,
-              transition: "box-shadow 0.2s ease",
-              "&:hover": { boxShadow: 3 },
-            }}
-          >
+          <Card key={item._id} variant="outlined" className="usercomments-card">
             <CardActionArea
               onClick={() => navigate(`/photos/${item.photo_owner_id}`)}
-              sx={{ p: 1.5 }}
+              className="usercomments-action"
             >
-              <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-                <Box
-                  component="img"
+              <Box className="usercomments-row">
+                <img
                   src={getImageUrl(item.file_name)}
                   alt="Photo thumbnail"
-                  sx={{
-                    width: 90,
-                    height: 70,
-                    objectFit: "cover",
-                    borderRadius: 1,
-                    border: "1px solid #ddd",
-                    flexShrink: 0,
-                  }}
+                  className="usercomments-thumb"
                 />
-                <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="body1" sx={{ fontWeight: 500, mb: 0.5 }}>
+                <Box className="usercomments-body">
+                  <Typography variant="body1" className="usercomments-text">
                     "{item.comment}"
                   </Typography>
                   <Typography variant="caption" color="text.secondary">

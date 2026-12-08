@@ -1,4 +1,36 @@
 .topbar-appBar {
-  height: 60;
-  justify-content: "center";
+  height: 64px;
+  justify-content: center;
+}
+
+.topbar-toolbar.MuiToolbar-root {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.topbar-greeting.MuiTypography-root {
+  font-weight: 500;
+}
+
+.topbar-context.MuiTypography-root {
+  margin-left: 8px;
+}
+
+.topbar-upload-alert.MuiAlert-root {
+  margin-bottom: 16px;
+}
+
+.topbar-upload-input {
+  margin-top: 8px;
+}
+
+.topbar-upload-filename.MuiTypography-root {
+  margin-top: 12px;
 }

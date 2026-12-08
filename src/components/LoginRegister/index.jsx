@@ -10,6 +10,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import "./styles.css";
 import { postModel, setAuthSession } from "../../lib/fetchModelData";
 
 function LoginRegister({ onLoginSuccess }) {
@@ -113,18 +114,18 @@ function LoginRegister({ onLoginSuccess }) {
   };
 
   return (
-    <Box sx={{ p: 2 }}>
+    <Box className="auth-container">
       <Grid container spacing={3}>
         <Grid item xs={12} md={5}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
+              <Typography variant="h5" className="auth-title">
                 Login
               </Typography>
-              <Divider sx={{ mb: 2 }} />
+              <Divider className="auth-divider" />
 
               {loginError && (
-                <Alert severity="error" sx={{ mb: 2 }}>
+                <Alert severity="error" className="auth-alert">
                   {loginError}
                 </Alert>
               )}
@@ -153,7 +154,7 @@ function LoginRegister({ onLoginSuccess }) {
                   color="primary"
                   fullWidth
                   disabled={loginLoading}
-                  sx={{ mt: 2 }}
+                  className="auth-submit-btn"
                 >
                   {loginLoading ? "Logging in..." : "Login"}
                 </Button>
@@ -165,18 +166,18 @@ function LoginRegister({ onLoginSuccess }) {
         <Grid item xs={12} md={7}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
+              <Typography variant="h5" className="auth-title">
                 Register New User
               </Typography>
-              <Divider sx={{ mb: 2 }} />
+              <Divider className="auth-divider" />
 
               {regError && (
-                <Alert severity="error" sx={{ mb: 2 }}>
+                <Alert severity="error" className="auth-alert">
                   {regError}
                 </Alert>
               )}
               {regSuccess && (
-                <Alert severity="success" sx={{ mb: 2 }}>
+                <Alert severity="success" className="auth-alert">
                   {regSuccess}
                 </Alert>
               )}
@@ -271,7 +272,7 @@ function LoginRegister({ onLoginSuccess }) {
                   color="secondary"
                   fullWidth
                   disabled={regLoading}
-                  sx={{ mt: 2 }}
+                  className="auth-submit-btn"
                 >
                   {regLoading ? "Registering..." : "Register Me"}
                 </Button>

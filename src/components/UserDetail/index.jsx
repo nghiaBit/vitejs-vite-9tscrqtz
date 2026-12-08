@@ -36,23 +36,23 @@ function UserDetail() {
           {user.first_name} {user.last_name}
         </Typography>
 
-        <Divider sx={{ my: 2 }} />
+        <Divider className="userdetail-divider" />
 
-        <Box sx={{ mb: 1.5 }}>
+        <Box className="userdetail-field">
           <Typography variant="subtitle2" color="text.secondary">
             Occupation:
           </Typography>
           <Typography variant="body1">{user.occupation}</Typography>
         </Box>
 
-        <Box sx={{ mb: 1.5 }}>
+        <Box className="userdetail-field">
           <Typography variant="subtitle2" color="text.secondary">
             Location:
           </Typography>
           <Typography variant="body1">{user.location}</Typography>
         </Box>
 
-        <Box sx={{ mb: 2 }}>
+        <Box className="userdetail-description">
           <Typography variant="subtitle2" color="text.secondary">
             Description:
           </Typography>

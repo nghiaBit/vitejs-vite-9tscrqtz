@@ -35,7 +35,7 @@ function UserList({ currentUser, refreshKey }) {
 
   if (!currentUser) {
     return (
-      <Box sx={{ p: 2 }}>
+      <Box className="userlist-empty">
         <Typography variant="body2" color="text.secondary">
           Please log in to view the user list.
         </Typography>
@@ -56,57 +56,22 @@ function UserList({ currentUser, refreshKey }) {
             <ListItem
               disablePadding
               secondaryAction={
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.8, pr: 1 }}>
-                  <Box
-                    sx={{
-                      bgcolor: "#2e7d32",
-                      color: "#fff",
-                      fontSize: "0.75rem",
-                      fontWeight: 700,
-                      minWidth: 22,
-                      height: 22,
-                      px: 0.8,
-                      borderRadius: "11px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                    title="Photos count"
-                  >
+                <Box className="userlist-badges">
+                  <span className="userlist-photo-badge" title="Photos count">
                     {user.photo_count || 0}
-                  </Box>
-                  <Box
-                    component="button"
+                  </span>
+                  <button
+                    type="button"
+                    className="userlist-comment-badge"
+                    title="Comments count - Click to view comments"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       navigate(`/comments/${user._id}`);
                     }}
-                    sx={{
-                      bgcolor: "#d32f2f",
-                      color: "#fff",
-                      border: "none",
-                      outline: "none",
-                      cursor: "pointer",
-                      fontSize: "0.75rem",
-                      fontWeight: 700,
-                      minWidth: 22,
-                      height: 22,
-                      px: 0.8,
-                      borderRadius: "11px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      transition: "transform 0.15s ease",
-                      "&:hover": {
-                        transform: "scale(1.1)",
-                        bgcolor: "#b71c1c",
-                      },
-                    }}
-                    title="Comments count - Click to view comments"
                   >
                     {user.comment_count || 0}
-                  </Box>
+                  </button>
                 </Box>
               }
             >
@@ -114,7 +79,7 @@ function UserList({ currentUser, refreshKey }) {
                 component={Link}
                 to={`/users/${user._id}`}
                 selected={isSelected}
-                sx={{ pr: 9 }}
+                className="userlist-item-btn"
               >
                 <ListItemText primary={`${user.first_name} ${user.last_name}`} />
               </ListItemButton>

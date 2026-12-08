@@ -99,19 +99,19 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
 
   if (loading) {
     return (
-      <Box sx={{ padding: 2 }}>
+      <Box className="photos-container">
         <Typography variant="body1">Loading photos...</Typography>
       </Box>
     );
   }
 
   return (
-    <Box sx={{ padding: 2 }}>
+    <Box className="photos-container">
       {photos.length === 0 ? (
         <Typography variant="h6">This user does not have any photos.</Typography>
       ) : (
         photos.map((photo) => (
-          <Card key={photo._id} sx={{ marginBottom: 4 }} elevation={2}>
+          <Card key={photo._id} className="photo-card" elevation={2}>
             <CardHeader
               title={`Posted on: ${formatDate(photo.date_time)}`}
               titleTypographyProps={{ variant: "subtitle1", color: "text.secondary" }}
@@ -120,32 +120,18 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
               component="img"
               image={getImageUrl(photo.file_name)}
               alt="User uploaded photo"
-              sx={{ maxHeight: 500, objectFit: "contain", bgcolor: "#f5f5f5" }}
+              className="photo-media"
             />
             <CardContent>
-              <Typography variant="h6" gutterBottom sx={{ fontSize: "1.1rem", fontWeight: "bold" }}>
+              <Typography variant="h6" gutterBottom className="photo-comments-heading">
                 Comments:
               </Typography>
               {photo.comments && photo.comments.length > 0 ? (
                 photo.comments.map((comment) => (
-                  <Box
-                    key={comment._id}
-                    sx={{
-                      mb: 2,
-                      pl: 2,
-                      borderLeft: "3px solid #1976d2",
-                    }}
-                  >
+                  <Box key={comment._id} className="photo-comment-item">
                     <Typography variant="subtitle2">
                       {comment.user ? (
-                        <Link
-                          to={`/users/${comment.user._id}`}
-                          style={{
-                            textDecoration: "none",
-                            color: "#1976d2",
-                            fontWeight: "bold",
-                          }}
-                        >
+                        <Link to={`/users/${comment.user._id}`} className="photo-comment-author">
                           {`${comment.user.first_name} ${comment.user.last_name}`}
                         </Link>
                       ) : (
@@ -155,28 +141,28 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
                         component="span"
                         variant="caption"
                         color="text.secondary"
-                        sx={{ ml: 1 }}
+                        className="photo-comment-date"
                       >
                         ({formatDate(comment.date_time)})
                       </Typography>
                     </Typography>
-                    <Typography variant="body2" sx={{ mt: 0.5 }}>
+                    <Typography variant="body2" className="photo-comment-text">
                       {comment.comment}
                     </Typography>
                   </Box>
                 ))
               ) : (
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                <Typography variant="body2" color="text.secondary" className="photo-no-comments">
                   No comments yet.
                 </Typography>
               )}
 
-              <Divider sx={{ my: 2 }} />
+              <Divider className="photo-divider" />
 
               <Box
                 component="form"
                 onSubmit={(e) => handleCommentSubmit(e, photo._id)}
-                sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}
+                className="photo-comment-form"
               >
                 <TextField
                   size="small"
@@ -189,13 +175,13 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
                   type="submit"
                   variant="contained"
                   disabled={submittingPhotoId === photo._id}
-                  sx={{ whiteSpace: "nowrap" }}
+                  className="photo-comment-submit"
                 >
                   {submittingPhotoId === photo._id ? "Posting..." : "Post"}
                 </Button>
               </Box>
               {commentErrors[photo._id] && (
-                <Alert severity="error" sx={{ mt: 1 }}>
+                <Alert severity="error" className="photo-comment-error">
                   {commentErrors[photo._id]}
                 </Alert>
               )}

@@ -112,34 +112,24 @@ function TopBar({ currentUser, onLogout, onPhotoUploaded }) {
   return (
     <>
       <AppBar className="topbar-appBar" position="fixed">
-        <Toolbar sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
+        <Toolbar className="topbar-toolbar">
           <Typography variant="h5" color="inherit" noWrap>
             Vũ Quốc Nghĩa
           </Typography>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box className="topbar-actions">
             {currentUser ? (
               <>
-                <Typography variant="subtitle1" color="inherit" sx={{ fontWeight: 500 }}>
+                <Typography variant="subtitle1" color="inherit" className="topbar-greeting">
                   Hi {currentUser.first_name}
                 </Typography>
-                <Button
-                  variant="outlined"
-                  color="inherit"
-                  size="small"
-                  onClick={handleOpenUpload}
-                >
+                <Button variant="outlined" color="inherit" size="small" onClick={handleOpenUpload}>
                   Add Photo
                 </Button>
-                <Button
-                  variant="outlined"
-                  color="inherit"
-                  size="small"
-                  onClick={handleLogoutClick}
-                >
+                <Button variant="outlined" color="inherit" size="small" onClick={handleLogoutClick}>
                   Logout
                 </Button>
-                <Typography variant="h6" color="inherit" noWrap sx={{ ml: 1 }}>
+                <Typography variant="h6" color="inherit" noWrap className="topbar-context">
                   {getContextText()}
                 </Typography>
               </>
@@ -156,11 +146,11 @@ function TopBar({ currentUser, onLogout, onPhotoUploaded }) {
         <DialogTitle>Add New Photo</DialogTitle>
         <DialogContent>
           {uploadError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
+            <Alert severity="error" className="topbar-upload-alert">
               {uploadError}
             </Alert>
           )}
-          <Box sx={{ mt: 1 }}>
+          <Box className="topbar-upload-input">
             <input
               ref={fileInputRef}
               type="file"
@@ -172,7 +162,7 @@ function TopBar({ currentUser, onLogout, onPhotoUploaded }) {
             />
           </Box>
           {selectedFile && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+            <Typography variant="body2" color="text.secondary" className="topbar-upload-filename">
               Selected: {selectedFile.name}
             </Typography>
           )}
@@ -181,11 +171,7 @@ function TopBar({ currentUser, onLogout, onPhotoUploaded }) {
           <Button onClick={handleCloseUpload} disabled={uploading}>
             Cancel
           </Button>
-          <Button
-            variant="contained"
-            onClick={handleUploadSubmit}
-            disabled={uploading || !selectedFile}
-          >
+          <Button variant="contained" onClick={handleUploadSubmit} disabled={uploading || !selectedFile}>
             {uploading ? "Uploading..." : "Upload"}
           </Button>
         </DialogActions>
@@ -197,11 +183,7 @@ function TopBar({ currentUser, onLogout, onPhotoUploaded }) {
         onClose={() => setSnackbarMessage("")}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       >
-        <Alert
-          onClose={() => setSnackbarMessage("")}
-          severity="success"
-          variant="filled"
-        >
+        <Alert onClose={() => setSnackbarMessage("")} severity="success" variant="filled">
           {snackbarMessage}
         </Alert>
       </Snackbar>
