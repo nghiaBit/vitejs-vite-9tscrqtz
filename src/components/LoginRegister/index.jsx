@@ -13,105 +13,79 @@ import {
 import "./styles.css";
 import { postModel, setAuthSession } from "../../lib/fetchModelData";
 
+const EMPTY_REG = {
+  login_name: "",
+  password: "",
+  confirm_password: "",
+  first_name: "",
+  last_name: "",
+  location: "",
+  occupation: "",
+  description: "",
+};
+
+const REGISTER_FIELDS = [
+  { name: "login_name", label: "Login Name", required: true },
+  { name: "password", label: "Password", type: "password", required: true, half: true },
+  { name: "confirm_password", label: "Confirm Password", type: "password", required: true, half: true },
+  { name: "first_name", label: "First Name", required: true, half: true },
+  { name: "last_name", label: "Last Name", required: true, half: true },
+  { name: "location", label: "Location", half: true },
+  { name: "occupation", label: "Occupation", half: true },
+  { name: "description", label: "Description", multiline: true, rows: 2 },
+];
+
 function LoginRegister({ onLoginSuccess }) {
-  const [loginName, setLoginName] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [login, setLogin] = useState({ login_name: "", password: "" });
   const [loginError, setLoginError] = useState("");
-  const [loginLoading, setLoginLoading] = useState(false);
+  const [reg, setReg] = useState(EMPTY_REG);
+  const [regStatus, setRegStatus] = useState({ error: "", success: "" });
 
-  const [regLoginName, setRegLoginName] = useState("");
-  const [regPassword, setRegPassword] = useState("");
-  const [regConfirmPassword, setRegConfirmPassword] = useState("");
-  const [regFirstName, setRegFirstName] = useState("");
-  const [regLastName, setRegLastName] = useState("");
-  const [regLocation, setRegLocation] = useState("");
-  const [regDescription, setRegDescription] = useState("");
-  const [regOccupation, setRegOccupation] = useState("");
-  const [regError, setRegError] = useState("");
-  const [regSuccess, setRegSuccess] = useState("");
-  const [regLoading, setRegLoading] = useState(false);
-
-  const handleLoginSubmit = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError("");
-
-    if (!loginName.trim()) {
-      setLoginError("Please enter your login name.");
-      return;
+    if (!login.login_name.trim() || !login.password) {
+      return setLoginError("Please enter login name and password.");
     }
-    if (!loginPassword) {
-      setLoginError("Please enter your password.");
-      return;
-    }
-
-    setLoginLoading(true);
     try {
       const res = await postModel("/admin/login", {
-        login_name: loginName.trim(),
-        password: loginPassword,
+        login_name: login.login_name.trim(),
+        password: login.password,
       });
       const { token, ...userData } = res.data;
       setAuthSession(userData, token);
       onLoginSuccess(userData);
     } catch (err) {
-      setLoginError(err.message || "Login failed. Please check your credentials.");
-    } finally {
-      setLoginLoading(false);
+      setLoginError(err.message || "Login failed.");
     }
   };
 
-  const handleRegisterSubmit = async (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
-    setRegError("");
-    setRegSuccess("");
-
-    if (!regLoginName.trim()) {
-      setRegError("Login name is required.");
-      return;
-    }
-    if (!regPassword) {
-      setRegError("Password is required.");
-      return;
-    }
-    if (regPassword !== regConfirmPassword) {
-      setRegError("Passwords do not match.");
-      return;
-    }
-    if (!regFirstName.trim()) {
-      setRegError("First name is required.");
-      return;
-    }
-    if (!regLastName.trim()) {
-      setRegError("Last name is required.");
-      return;
-    }
-
-    setRegLoading(true);
-    try {
-      await postModel("/user", {
-        login_name: regLoginName.trim(),
-        password: regPassword,
-        first_name: regFirstName.trim(),
-        last_name: regLastName.trim(),
-        location: regLocation.trim(),
-        description: regDescription.trim(),
-        occupation: regOccupation.trim(),
+    setRegStatus({ error: "", success: "" });
+    if (!reg.login_name.trim() || !reg.password || !reg.first_name.trim() || !reg.last_name.trim()) {
+      return setRegStatus({
+        error: "Login name, password, first name and last name are required.",
+        success: "",
       });
-      setRegSuccess(`Account "${regLoginName.trim()}" registered successfully! You can now log in.`);
-      setRegLoginName("");
-      setRegPassword("");
-      setRegConfirmPassword("");
-      setRegFirstName("");
-      setRegLastName("");
-      setRegLocation("");
-      setRegDescription("");
-      setRegOccupation("");
+    }
+    if (reg.password !== reg.confirm_password) {
+      return setRegStatus({ error: "Passwords do not match.", success: "" });
+    }
+    try {
+      const { confirm_password, ...payload } = reg;
+      await postModel("/user", payload);
+      setRegStatus({
+        error: "",
+        success: `Account "${reg.login_name.trim()}" registered successfully!`,
+      });
+      setReg(EMPTY_REG);
     } catch (err) {
-      setRegError(err.message || "Registration failed.");
-    } finally {
-      setRegLoading(false);
+      setRegStatus({ error: err.message || "Registration failed.", success: "" });
     }
   };
+
+  const onRegChange = (e) => setReg({ ...reg, [e.target.name]: e.target.value });
 
   return (
     <Box className="auth-container">
@@ -123,21 +97,19 @@ function LoginRegister({ onLoginSuccess }) {
                 Login
               </Typography>
               <Divider className="auth-divider" />
-
               {loginError && (
                 <Alert severity="error" className="auth-alert">
                   {loginError}
                 </Alert>
               )}
-
-              <Box component="form" onSubmit={handleLoginSubmit} noValidate>
+              <Box component="form" onSubmit={handleLogin} noValidate>
                 <TextField
                   label="Login Name"
                   fullWidth
                   required
                   margin="normal"
-                  value={loginName}
-                  onChange={(e) => setLoginName(e.target.value)}
+                  value={login.login_name}
+                  onChange={(e) => setLogin({ ...login, login_name: e.target.value })}
                 />
                 <TextField
                   label="Password"
@@ -145,18 +117,11 @@ function LoginRegister({ onLoginSuccess }) {
                   fullWidth
                   required
                   margin="normal"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
+                  value={login.password}
+                  onChange={(e) => setLogin({ ...login, password: e.target.value })}
                 />
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                  disabled={loginLoading}
-                  className="auth-submit-btn"
-                >
-                  {loginLoading ? "Logging in..." : "Login"}
+                <Button type="submit" variant="contained" fullWidth className="auth-submit-btn">
+                  Login
                 </Button>
               </Box>
             </CardContent>
@@ -170,111 +135,38 @@ function LoginRegister({ onLoginSuccess }) {
                 Register New User
               </Typography>
               <Divider className="auth-divider" />
-
-              {regError && (
+              {regStatus.error && (
                 <Alert severity="error" className="auth-alert">
-                  {regError}
+                  {regStatus.error}
                 </Alert>
               )}
-              {regSuccess && (
+              {regStatus.success && (
                 <Alert severity="success" className="auth-alert">
-                  {regSuccess}
+                  {regStatus.success}
                 </Alert>
               )}
-
-              <Box component="form" onSubmit={handleRegisterSubmit} noValidate>
-                <TextField
-                  label="Login Name"
-                  fullWidth
-                  required
-                  margin="dense"
-                  value={regLoginName}
-                  onChange={(e) => setRegLoginName(e.target.value)}
-                />
+              <Box component="form" onSubmit={handleRegister} noValidate>
                 <Grid container spacing={1.5}>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Password"
-                      type="password"
-                      fullWidth
-                      required
-                      margin="dense"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                    />
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Confirm Password"
-                      type="password"
-                      fullWidth
-                      required
-                      margin="dense"
-                      value={regConfirmPassword}
-                      onChange={(e) => setRegConfirmPassword(e.target.value)}
-                    />
-                  </Grid>
+                  {REGISTER_FIELDS.map(({ half, ...field }) => (
+                    <Grid item xs={12} sm={half ? 6 : 12} key={field.name}>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        margin="dense"
+                        value={reg[field.name]}
+                        onChange={onRegChange}
+                      />
+                    </Grid>
+                  ))}
                 </Grid>
-                <Grid container spacing={1.5}>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="First Name"
-                      fullWidth
-                      required
-                      margin="dense"
-                      value={regFirstName}
-                      onChange={(e) => setRegFirstName(e.target.value)}
-                    />
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Last Name"
-                      fullWidth
-                      required
-                      margin="dense"
-                      value={regLastName}
-                      onChange={(e) => setRegLastName(e.target.value)}
-                    />
-                  </Grid>
-                </Grid>
-                <Grid container spacing={1.5}>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Location"
-                      fullWidth
-                      margin="dense"
-                      value={regLocation}
-                      onChange={(e) => setRegLocation(e.target.value)}
-                    />
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Occupation"
-                      fullWidth
-                      margin="dense"
-                      value={regOccupation}
-                      onChange={(e) => setRegOccupation(e.target.value)}
-                    />
-                  </Grid>
-                </Grid>
-                <TextField
-                  label="Description"
-                  fullWidth
-                  multiline
-                  rows={2}
-                  margin="dense"
-                  value={regDescription}
-                  onChange={(e) => setRegDescription(e.target.value)}
-                />
                 <Button
                   type="submit"
                   variant="contained"
                   color="secondary"
                   fullWidth
-                  disabled={regLoading}
                   className="auth-submit-btn"
                 >
-                  {regLoading ? "Registering..." : "Register Me"}
+                  Register Me
                 </Button>
               </Box>
             </CardContent>
