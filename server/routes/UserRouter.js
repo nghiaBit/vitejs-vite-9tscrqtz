@@ -1,5 +1,4 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const User = require("../db/userModel");
 const Photo = require("../db/photoModel");
 const { verifyToken } = require("../middleware/auth");
@@ -7,23 +6,28 @@ const { verifyToken } = require("../middleware/auth");
 const router = express.Router();
 
 router.post("/", async (req, res) => {
-  const { login_name, password, first_name, last_name, location = "", description = "", occupation = "" } = req.body || {};
-  if (![login_name, password, first_name, last_name].every((v) => typeof v === "string" && v.trim())) {
+  const { login_name, password, first_name, last_name, location, description, occupation } = req.body;
+  if (
+    !login_name || !login_name.trim() ||
+    !password || !password.trim() ||
+    !first_name || !first_name.trim() ||
+    !last_name || !last_name.trim()
+  ) {
     return res.status(400).send("Login name, password, first name and last name are required");
   }
   try {
-    const exists = await User.findOne({ login_name: login_name.trim() }).lean();
+    const exists = await User.findOne({ login_name: login_name.trim() });
     if (exists) {
       return res.status(400).send("Login name already exists");
     }
     const user = await User.create({
       login_name: login_name.trim(),
-      password,
+      password: password,
       first_name: first_name.trim(),
       last_name: last_name.trim(),
-      location: String(location).trim(),
-      description: String(description).trim(),
-      occupation: String(occupation).trim(),
+      location: location || "",
+      description: description || "",
+      occupation: occupation || "",
     });
     res.json({
       _id: user._id,
@@ -41,17 +45,35 @@ router.post("/", async (req, res) => {
 
 router.get("/list", verifyToken, async (req, res) => {
   try {
-    const users = await User.find({}, "_id first_name last_name").lean();
-    const photos = await Photo.find({}, "user_id comments.user_id").lean();
-    const result = users.map((u) => {
+    const users = await User.find({}, "_id first_name last_name");
+    const photos = await Photo.find({}, "user_id comments.user_id");
+    const result = [];
+
+    for (const u of users) {
       const id = u._id.toString();
-      const photo_count = photos.filter((p) => p.user_id?.toString() === id).length;
-      const comment_count = photos.reduce(
-        (sum, p) => sum + (p.comments || []).filter((c) => c.user_id?.toString() === id).length,
-        0
-      );
-      return { ...u, photo_count, comment_count };
-    });
+      let photo_count = 0;
+      let comment_count = 0;
+
+      for (const p of photos) {
+        if (p.user_id && p.user_id.toString() === id) {
+          photo_count++;
+        }
+        for (const c of p.comments) {
+          if (c.user_id && c.user_id.toString() === id) {
+            comment_count++;
+          }
+        }
+      }
+
+      result.push({
+        _id: u._id,
+        first_name: u.first_name,
+        last_name: u.last_name,
+        photo_count: photo_count,
+        comment_count: comment_count,
+      });
+    }
+
     res.json(result);
   } catch (err) {
     res.status(500).send("Error fetching user list");
@@ -59,17 +81,17 @@ router.get("/list", verifyToken, async (req, res) => {
 });
 
 router.get("/:id", verifyToken, async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-    return res.status(400).send("Invalid user id");
-  }
   try {
-    const user = await User.findById(req.params.id, "_id first_name last_name location description occupation").lean();
+    const user = await User.findById(
+      req.params.id,
+      "_id first_name last_name location description occupation"
+    );
     if (!user) {
       return res.status(400).send("User not found");
     }
     res.json(user);
   } catch (err) {
-    res.status(400).send("Error fetching user");
+    res.status(400).send("Invalid user id");
   }
 });
 

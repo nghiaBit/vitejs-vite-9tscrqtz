@@ -1,57 +1,44 @@
 import axios from "axios";
 
-const TOKEN_KEY = "photo_sharing_token";
-const USER_KEY = "photo_sharing_user";
+export function getStoredUser() {
+  const raw = localStorage.getItem("user");
+  return raw ? JSON.parse(raw) : null;
+}
 
-export const getStoredToken = () => localStorage.getItem(TOKEN_KEY) || "";
+export function setAuthSession(user, token) {
+  localStorage.setItem("user", JSON.stringify(user));
+  localStorage.setItem("token", token);
+}
 
-export const getStoredUser = () => {
-  try {
-    return JSON.parse(localStorage.getItem(USER_KEY) || "null");
-  } catch {
-    return null;
+export function clearAuthSession() {
+  localStorage.removeItem("user");
+  localStorage.removeItem("token");
+}
+
+export function getImageUrl(fileName) {
+  return "/images/" + fileName;
+}
+
+function getAuthHeaders() {
+  const token = localStorage.getItem("token");
+  if (token) {
+    return { Authorization: "Bearer " + token };
   }
-};
+  return {};
+}
 
-export const setAuthSession = (user, token) => {
-  if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-};
+function fetchModel(url) {
+  return axios.get(url, { headers: getAuthHeaders() });
+}
 
-export const clearAuthSession = () => {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-};
+export function postModel(url, body) {
+  return axios.post(url, body, { headers: getAuthHeaders() });
+}
 
-export const getImageUrl = (fileName) => `/images/${fileName}`;
-
-export const api = axios.create();
-
-api.interceptors.request.use((config) => {
-  const token = getStoredToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-api.interceptors.response.use(
-  (res) => res,
-  (error) => {
-    if (error.response?.status === 401) {
-      clearAuthSession();
-      window.dispatchEvent(new Event("auth-unauthorized"));
-    }
-    const data = error.response?.data;
-    const message = typeof data === "string" ? data : data?.message || error.message;
-    return Promise.reject(new Error(message || "Request failed"));
-  }
-);
-
-const fetchModel = (url) => api.get(url);
-export const postModel = (url, body = {}) => api.post(url, body);
-export const uploadPhoto = (file) => {
+export function uploadPhoto(file) {
   const formData = new FormData();
   formData.append("uploadedphoto", file);
-  return api.post("/photos/new", formData);
-};
+  return axios.post("/photos/new", formData, { headers: getAuthHeaders() });
+}
 
 export default fetchModel;

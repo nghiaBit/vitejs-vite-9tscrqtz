@@ -12,14 +12,12 @@ function UserComments() {
     const fetchData = async () => {
       try {
         setError("");
-        const [uRes, cRes] = await Promise.all([
-          fetchModel(`/user/${userId}`),
-          fetchModel(`/commentsOfUser/${userId}`),
-        ]);
+        const uRes = await fetchModel("/user/" + userId);
+        const cRes = await fetchModel("/commentsOfUser/" + userId);
         setUser(uRes.data);
-        setComments(cRes.data || []);
+        setComments(cRes.data);
       } catch (err) {
-        setError(err.message);
+        setError(err.response ? err.response.data : "Failed to load comments");
       }
     };
     fetchData();
@@ -29,12 +27,12 @@ function UserComments() {
 
   return (
     <div>
-      <h2>{user ? `Comments by ${user.first_name} ${user.last_name}` : "User Comments"}</h2>
+      <h2>{user ? "Comments by " + user.first_name + " " + user.last_name : "User Comments"}</h2>
       {comments.length === 0 ? (
         <p>This user has not posted any comments yet.</p>
       ) : (
         comments.map((c) => (
-          <Link key={c._id} to={`/photos/${c.photo_owner_id}`} className="card comment-row">
+          <Link key={c._id} to={"/photos/" + c.photo_owner_id} className="card comment-row">
             <img src={getImageUrl(c.file_name)} alt="Thumbnail" className="thumb" />
             <div>
               <p>"{c.comment}"</p>

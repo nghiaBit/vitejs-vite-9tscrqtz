@@ -27,43 +27,60 @@ function LoginRegister({ onLogin }) {
   const [creds, setCreds] = useState({ login_name: "", password: "" });
   const [loginError, setLoginError] = useState("");
   const [reg, setReg] = useState(EMPTY_REG);
-  const [regMsg, setRegMsg] = useState({ error: "", success: "" });
+  const [regError, setRegError] = useState("");
+  const [regSuccess, setRegSuccess] = useState("");
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError("");
     if (!creds.login_name.trim() || !creds.password) {
-      return setLoginError("Please enter login name and password.");
+      setLoginError("Please enter login name and password.");
+      return;
     }
     try {
       const res = await postModel("/admin/login", {
         login_name: creds.login_name.trim(),
         password: creds.password,
       });
-      const { token, ...userData } = res.data;
-      setAuthSession(userData, token);
+      const userData = {
+        _id: res.data._id,
+        first_name: res.data.first_name,
+        last_name: res.data.last_name,
+        login_name: res.data.login_name,
+      };
+      setAuthSession(userData, res.data.token);
       onLogin(userData);
     } catch (err) {
-      setLoginError(err.message);
+      setLoginError(err.response ? err.response.data : "Login failed.");
     }
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
-    setRegMsg({ error: "", success: "" });
+    setRegError("");
+    setRegSuccess("");
     if (!reg.login_name.trim() || !reg.password || !reg.first_name.trim() || !reg.last_name.trim()) {
-      return setRegMsg({ error: "Login name, password, first name and last name are required.", success: "" });
+      setRegError("Login name, password, first name and last name are required.");
+      return;
     }
     if (reg.password !== reg.confirm_password) {
-      return setRegMsg({ error: "Passwords do not match.", success: "" });
+      setRegError("Passwords do not match.");
+      return;
     }
     try {
-      const { confirm_password, ...payload } = reg;
-      await postModel("/user", payload);
-      setRegMsg({ error: "", success: `Registered "${reg.login_name.trim()}" successfully!` });
+      await postModel("/user", {
+        login_name: reg.login_name,
+        password: reg.password,
+        first_name: reg.first_name,
+        last_name: reg.last_name,
+        location: reg.location,
+        occupation: reg.occupation,
+        description: reg.description,
+      });
+      setRegSuccess("Registered " + reg.login_name.trim() + " successfully!");
       setReg(EMPTY_REG);
     } catch (err) {
-      setRegMsg({ error: err.message, success: "" });
+      setRegError(err.response ? err.response.data : "Registration failed.");
     }
   };
 
@@ -88,8 +105,8 @@ function LoginRegister({ onLogin }) {
 
       <form className="card" onSubmit={handleRegister}>
         <h3>Register New User</h3>
-        {regMsg.error && <p className="error">{regMsg.error}</p>}
-        {regMsg.success && <p className="success">{regMsg.success}</p>}
+        {regError && <p className="error">{regError}</p>}
+        {regSuccess && <p className="success">{regSuccess}</p>}
         {REG_FIELDS.map((f) => (
           <input
             key={f.name}

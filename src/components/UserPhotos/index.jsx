@@ -8,14 +8,17 @@ function CommentForm({ photoId, onCommentAdded }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!text.trim()) return setError("Comment cannot be empty.");
+    if (!text.trim()) {
+      setError("Comment cannot be empty.");
+      return;
+    }
     setError("");
     try {
-      const res = await postModel(`/commentsOfPhoto/${photoId}`, { comment: text.trim() });
+      const res = await postModel("/commentsOfPhoto/" + photoId, { comment: text.trim() });
       onCommentAdded(photoId, res.data);
       setText("");
     } catch (err) {
-      setError(err.message);
+      setError(err.response ? err.response.data : "Failed to add comment");
     }
   };
 
@@ -41,9 +44,9 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await fetchModel(`/photosOfUser/${userId}`);
-        setPhotos(res.data || []);
-      } catch {
+        const res = await fetchModel("/photosOfUser/" + userId);
+        setPhotos(res.data);
+      } catch (err) {
         setPhotos([]);
       } finally {
         setLoading(false);
@@ -53,9 +56,13 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
   }, [userId, refreshKey]);
 
   const handleCommentAdded = (photoId, newComment) => {
-    setPhotos((prev) =>
-      prev.map((p) => (p._id === photoId ? { ...p, comments: [...(p.comments || []), newComment] } : p))
-    );
+    const updated = photos.map((p) => {
+      if (p._id === photoId) {
+        return { ...p, comments: [...p.comments, newComment] };
+      }
+      return p;
+    });
+    setPhotos(updated);
     onDataUpdated();
   };
 
@@ -69,10 +76,10 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
           <p><small>Posted on: {new Date(photo.date_time).toLocaleString()}</small></p>
           <img src={getImageUrl(photo.file_name)} alt="User photo" className="photo-img" />
           <h4>Comments:</h4>
-          {photo.comments?.length ? (
+          {photo.comments.length > 0 ? (
             photo.comments.map((c) => (
               <div key={c._id} className="comment-item">
-                <Link to={`/users/${c.user._id}`}>
+                <Link to={"/users/" + c.user._id}>
                   <b>{c.user.first_name} {c.user.last_name}</b>
                 </Link>{" "}
                 <small>({new Date(c.date_time).toLocaleString()})</small>

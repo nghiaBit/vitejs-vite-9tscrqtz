@@ -11,10 +11,10 @@ function UserDetail() {
     const fetchData = async () => {
       try {
         setError("");
-        const res = await fetchModel(`/user/${userId}`);
+        const res = await fetchModel("/user/" + userId);
         setUser(res.data);
       } catch (err) {
-        setError(err.message);
+        setError(err.response ? err.response.data : "Failed to load user");
       }
     };
     fetchData();
@@ -29,7 +29,7 @@ function UserDetail() {
       <p><b>Occupation:</b> {user.occupation}</p>
       <p><b>Location:</b> {user.location}</p>
       <p><b>Description:</b> {user.description}</p>
-      <Link to={`/photos/${user._id}`}>View Photos</Link>
+      <Link to={"/photos/" + user._id}>View Photos</Link>
     </div>
   );
 }

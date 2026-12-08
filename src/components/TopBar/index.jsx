@@ -1,19 +1,21 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import fetchModel, { postModel, uploadPhoto } from "../../lib/fetchModelData";
 
 function TopBar({ user, onLogout, onPhotoUploaded }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const fileRef = useRef(null);
   const [contextUser, setContextUser] = useState(null);
+  const [showUpload, setShowUpload] = useState(false);
   const [status, setStatus] = useState("");
 
-  const [view, userId] = location.pathname.split("/").filter(Boolean);
+  const parts = location.pathname.split("/");
+  const view = parts[1];
+  const userId = parts[2];
 
   useEffect(() => {
-    if (user && userId && ["users", "photos", "comments"].includes(view)) {
-      fetchModel(`/user/${userId}`)
+    if (user && userId && (view === "users" || view === "photos" || view === "comments")) {
+      fetchModel("/user/" + userId)
         .then((res) => setContextUser(res.data))
         .catch(() => setContextUser(null));
     } else {
@@ -24,31 +26,31 @@ function TopBar({ user, onLogout, onPhotoUploaded }) {
   const getContextText = () => {
     if (!user) return "Please Login";
     if (!contextUser) return "Photo Sharing App";
-    const name = `${contextUser.first_name} ${contextUser.last_name}`;
-    if (view === "photos") return `Photos of ${name}`;
-    if (view === "comments") return `Comments of ${name}`;
+    const name = contextUser.first_name + " " + contextUser.last_name;
+    if (view === "photos") return "Photos of " + name;
+    if (view === "comments") return "Comments of " + name;
     return name;
   };
 
   const handleLogout = async () => {
     try {
       await postModel("/admin/logout", {});
-    } catch {}
+    } catch (err) {}
     onLogout();
   };
 
   const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+    const file = e.target.files[0];
     if (!file) return;
     setStatus("Uploading...");
     try {
       await uploadPhoto(file);
       setStatus("");
+      setShowUpload(false);
       onPhotoUploaded();
-      navigate(`/photos/${user._id}`);
+      navigate("/photos/" + user._id);
     } catch (err) {
-      setStatus(err.message);
+      setStatus(err.response ? err.response.data : "Upload failed");
     }
   };
 
@@ -59,8 +61,8 @@ function TopBar({ user, onLogout, onPhotoUploaded }) {
         {user ? (
           <>
             <span>Hi {user.first_name}</span>
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleFileChange} />
-            <button onClick={() => fileRef.current.click()}>Add Photo</button>
+            <button onClick={() => setShowUpload(!showUpload)}>Add Photo</button>
+            {showUpload && <input type="file" accept="image/*" onChange={handleFileChange} />}
             <button onClick={handleLogout}>Logout</button>
             {status && <span>{status}</span>}
             <strong>{getContextText()}</strong>
