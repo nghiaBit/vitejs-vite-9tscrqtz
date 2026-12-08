@@ -1,87 +1,49 @@
 import React, { useEffect, useState } from "react";
-import { Box, Card, CardActionArea, Divider, Typography } from "@mui/material";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import fetchModel, { getImageUrl } from "../../lib/fetchModelData";
-import "./styles.css";
-
-function formatDateTime(isoString) {
-  if (!isoString) return "";
-  const date = new Date(isoString);
-  return date.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
 
 function UserComments() {
   const { userId } = useParams();
-  const navigate = useNavigate();
-  const [comments, setComments] = useState([]);
   const [user, setUser] = useState(null);
-  const [error, setError] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    setError(null);
-    fetchModel(`/user/${userId}`)
-      .then((res) => setUser(res.data))
-      .catch((err) => console.error(err));
-
-    fetchModel(`/commentsOfUser/${userId}`)
-      .then((res) => {
-        setComments(res.data || []);
-      })
-      .catch((err) => {
-        setError(err.message || "Failed to load comments");
-      });
+    const fetchData = async () => {
+      try {
+        setError("");
+        const [uRes, cRes] = await Promise.all([
+          fetchModel(`/user/${userId}`),
+          fetchModel(`/commentsOfUser/${userId}`),
+        ]);
+        setUser(uRes.data);
+        setComments(cRes.data || []);
+      } catch (err) {
+        setError(err.message);
+      }
+    };
+    fetchData();
   }, [userId]);
 
-  if (error) {
-    return <Typography color="error">{error}</Typography>;
-  }
+  if (error) return <p className="error">{error}</p>;
 
   return (
-    <Box className="usercomments-container">
-      <Typography variant="h5" className="usercomments-title">
-        {user ? `Comments by ${user.first_name} ${user.last_name}` : "User Comments"}
-      </Typography>
-
-      <Divider className="usercomments-divider" />
-
+    <div>
+      <h2>{user ? `Comments by ${user.first_name} ${user.last_name}` : "User Comments"}</h2>
       {comments.length === 0 ? (
-        <Typography variant="body1" color="text.secondary">
-          This user has not posted any comments yet.
-        </Typography>
+        <p>This user has not posted any comments yet.</p>
       ) : (
-        comments.map((item) => (
-          <Card key={item._id} variant="outlined" className="usercomments-card">
-            <CardActionArea
-              onClick={() => navigate(`/photos/${item.photo_owner_id}`)}
-              className="usercomments-action"
-            >
-              <Box className="usercomments-row">
-                <img
-                  src={getImageUrl(item.file_name)}
-                  alt="Photo thumbnail"
-                  className="usercomments-thumb"
-                />
-                <Box className="usercomments-body">
-                  <Typography variant="body1" className="usercomments-text">
-                    "{item.comment}"
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Posted on: {formatDateTime(item.date_time)}
-                  </Typography>
-                </Box>
-              </Box>
-            </CardActionArea>
-          </Card>
+        comments.map((c) => (
+          <Link key={c._id} to={`/photos/${c.photo_owner_id}`} className="card comment-row">
+            <img src={getImageUrl(c.file_name)} alt="Thumbnail" className="thumb" />
+            <div>
+              <p>"{c.comment}"</p>
+              <small>{new Date(c.date_time).toLocaleString()}</small>
+            </div>
+          </Link>
         ))
       )}
-    </Box>
+    </div>
   );
 }
 

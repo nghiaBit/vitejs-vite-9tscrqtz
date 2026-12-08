@@ -1,195 +1,91 @@
-import React, { useState, useEffect } from "react";
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardMedia,
-  Divider,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { useParams, Link } from "react-router-dom";
-import "./styles.css";
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import fetchModel, { getImageUrl, postModel } from "../../lib/fetchModelData";
 
-const formatDate = (dateString) => {
-  if (!dateString) return "";
-  const d = new Date(dateString);
-  return d.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+function CommentForm({ photoId, onCommentAdded }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return setError("Comment cannot be empty.");
+    setError("");
+    try {
+      const res = await postModel(`/commentsOfPhoto/${photoId}`, { comment: text.trim() });
+      onCommentAdded(photoId, res.data);
+      setText("");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <form className="comment-form" onSubmit={handleSubmit}>
+      <input
+        placeholder="Write a comment..."
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button type="submit">Post</button>
+      {error && <span className="error">{error}</span>}
+    </form>
+  );
+}
 
 function UserPhotos({ refreshKey, onDataUpdated }) {
   const { userId } = useParams();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [commentInputs, setCommentInputs] = useState({});
-  const [commentErrors, setCommentErrors] = useState({});
-  const [submittingPhotoId, setSubmittingPhotoId] = useState(null);
 
   useEffect(() => {
-    setLoading(true);
-    fetchModel(`/photosOfUser/${userId}`)
-      .then((res) => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const res = await fetchModel(`/photosOfUser/${userId}`);
         setPhotos(res.data || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error fetching photos:", err);
+      } catch {
         setPhotos([]);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+    fetchData();
   }, [userId, refreshKey]);
 
-  const handleCommentChange = (photoId, value) => {
-    setCommentInputs((prev) => ({ ...prev, [photoId]: value }));
-    if (commentErrors[photoId]) {
-      setCommentErrors((prev) => ({ ...prev, [photoId]: "" }));
-    }
-  };
-
-  const handleCommentSubmit = async (e, photoId) => {
-    e.preventDefault();
-    const text = (commentInputs[photoId] || "").trim();
-    if (!text) {
-      setCommentErrors((prev) => ({
-        ...prev,
-        [photoId]: "Comment cannot be empty.",
-      }));
-      return;
-    }
-
-    setSubmittingPhotoId(photoId);
-    setCommentErrors((prev) => ({ ...prev, [photoId]: "" }));
-
-    try {
-      const res = await postModel(`/commentsOfPhoto/${photoId}`, {
-        comment: text,
-      });
-      const newComment = res.data;
-
-      setPhotos((prevPhotos) =>
-        prevPhotos.map((photo) =>
-          photo._id === photoId
-            ? { ...photo, comments: [...(photo.comments || []), newComment] }
-            : photo
-        )
-      );
-      setCommentInputs((prev) => ({ ...prev, [photoId]: "" }));
-      if (onDataUpdated) {
-        onDataUpdated();
-      }
-    } catch (err) {
-      setCommentErrors((prev) => ({
-        ...prev,
-        [photoId]: err.message || "Failed to add comment.",
-      }));
-    } finally {
-      setSubmittingPhotoId(null);
-    }
-  };
-
-  if (loading) {
-    return (
-      <Box className="photos-container">
-        <Typography variant="body1">Loading photos...</Typography>
-      </Box>
+  const handleCommentAdded = (photoId, newComment) => {
+    setPhotos((prev) =>
+      prev.map((p) => (p._id === photoId ? { ...p, comments: [...(p.comments || []), newComment] } : p))
     );
-  }
+    onDataUpdated();
+  };
+
+  if (loading) return <p>Loading photos...</p>;
+  if (photos.length === 0) return <p>This user does not have any photos.</p>;
 
   return (
-    <Box className="photos-container">
-      {photos.length === 0 ? (
-        <Typography variant="h6">This user does not have any photos.</Typography>
-      ) : (
-        photos.map((photo) => (
-          <Card key={photo._id} className="photo-card" elevation={2}>
-            <CardHeader
-              title={`Posted on: ${formatDate(photo.date_time)}`}
-              titleTypographyProps={{ variant: "subtitle1", color: "text.secondary" }}
-            />
-            <CardMedia
-              component="img"
-              image={getImageUrl(photo.file_name)}
-              alt="User uploaded photo"
-              className="photo-media"
-            />
-            <CardContent>
-              <Typography variant="h6" gutterBottom className="photo-comments-heading">
-                Comments:
-              </Typography>
-              {photo.comments && photo.comments.length > 0 ? (
-                photo.comments.map((comment) => (
-                  <Box key={comment._id} className="photo-comment-item">
-                    <Typography variant="subtitle2">
-                      {comment.user ? (
-                        <Link to={`/users/${comment.user._id}`} className="photo-comment-author">
-                          {`${comment.user.first_name} ${comment.user.last_name}`}
-                        </Link>
-                      ) : (
-                        "Unknown user"
-                      )}
-                      <Typography
-                        component="span"
-                        variant="caption"
-                        color="text.secondary"
-                        className="photo-comment-date"
-                      >
-                        ({formatDate(comment.date_time)})
-                      </Typography>
-                    </Typography>
-                    <Typography variant="body2" className="photo-comment-text">
-                      {comment.comment}
-                    </Typography>
-                  </Box>
-                ))
-              ) : (
-                <Typography variant="body2" color="text.secondary" className="photo-no-comments">
-                  No comments yet.
-                </Typography>
-              )}
-
-              <Divider className="photo-divider" />
-
-              <Box
-                component="form"
-                onSubmit={(e) => handleCommentSubmit(e, photo._id)}
-                className="photo-comment-form"
-              >
-                <TextField
-                  size="small"
-                  fullWidth
-                  placeholder="Write a comment..."
-                  value={commentInputs[photo._id] || ""}
-                  onChange={(e) => handleCommentChange(photo._id, e.target.value)}
-                />
-                <Button
-                  type="submit"
-                  variant="contained"
-                  disabled={submittingPhotoId === photo._id}
-                  className="photo-comment-submit"
-                >
-                  {submittingPhotoId === photo._id ? "Posting..." : "Post"}
-                </Button>
-              </Box>
-              {commentErrors[photo._id] && (
-                <Alert severity="error" className="photo-comment-error">
-                  {commentErrors[photo._id]}
-                </Alert>
-              )}
-            </CardContent>
-          </Card>
-        ))
-      )}
-    </Box>
+    <div>
+      {photos.map((photo) => (
+        <div key={photo._id} className="card">
+          <p><small>Posted on: {new Date(photo.date_time).toLocaleString()}</small></p>
+          <img src={getImageUrl(photo.file_name)} alt="User photo" className="photo-img" />
+          <h4>Comments:</h4>
+          {photo.comments?.length ? (
+            photo.comments.map((c) => (
+              <div key={c._id} className="comment-item">
+                <Link to={`/users/${c.user._id}`}>
+                  <b>{c.user.first_name} {c.user.last_name}</b>
+                </Link>{" "}
+                <small>({new Date(c.date_time).toLocaleString()})</small>
+                <p>{c.comment}</p>
+              </div>
+            ))
+          ) : (
+            <p>No comments yet.</p>
+          )}
+          <CommentForm photoId={photo._id} onCommentAdded={handleCommentAdded} />
+        </div>
+      ))}
+    </div>
   );
 }
 

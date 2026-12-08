@@ -3,39 +3,22 @@ const jwt = require("jsonwebtoken");
 const JWT_SECRET = process.env.JWT_SECRET || "photo_sharing_secret_key_2026";
 const revokedTokens = new Set();
 
-function extractBearerToken(req) {
-  const authHeader = req.headers.authorization || "";
-  if (authHeader.startsWith("Bearer ")) {
-    return authHeader.slice(7).trim();
-  }
-  return null;
+function getToken(req) {
+  const header = req.headers["authorization"] || "";
+  return header.startsWith("Bearer ") ? header.slice(7).trim() : null;
 }
 
-function getAuthUser(req) {
-  const token = extractBearerToken(req);
+function verifyToken(req, res, next) {
+  const token = getToken(req);
   if (!token || revokedTokens.has(token)) {
-    return null;
-  }
-  try {
-    return jwt.verify(token, JWT_SECRET);
-  } catch (err) {
-    return null;
-  }
-}
-
-function requireAuth(req, res, next) {
-  const user = getAuthUser(req);
-  if (!user) {
     return res.status(401).send("Unauthorized");
   }
-  req.user = user;
-  return next();
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch (err) {
+    return res.status(401).send("Unauthorized");
+  }
 }
 
-module.exports = {
-  JWT_SECRET,
-  revokedTokens,
-  extractBearerToken,
-  getAuthUser,
-  requireAuth,
-};
+module.exports = { JWT_SECRET, revokedTokens, getToken, verifyToken };

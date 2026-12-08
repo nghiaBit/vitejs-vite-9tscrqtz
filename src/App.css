@@ -1,9 +1,126 @@
-.main-topbar-buffer {
-  margin-top: 70px;
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #1976d2;
+  color: #fff;
 }
 
-.main-grid-item {
-  height: calc(100vh - 85px);
-  padding: 10px;
-  overflow-y: auto;
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.layout {
+  display: flex;
+  min-height: calc(100vh - 50px);
+}
+
+.sidebar {
+  width: 240px;
+  padding: 12px;
+  border-right: 1px solid #ddd;
+}
+
+.content {
+  flex: 1;
+  padding: 16px;
+}
+
+.user-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.user-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 12px;
+  margin-left: 4px;
+  text-decoration: none;
+}
+
+.badge-green {
+  background: #2e7d32;
+}
+
+.badge-red {
+  background: #d32f2f;
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.card {
+  border: 1px solid #ddd;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 4px;
+}
+
+.card input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 6px;
+}
+
+.photo-img {
+  max-width: 100%;
+  max-height: 450px;
+  display: block;
+}
+
+.comment-item {
+  border-top: 1px solid #eee;
+  padding: 6px 0;
+}
+
+.comment-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.comment-form input {
+  margin-bottom: 0;
+}
+
+.comment-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+
+.error {
+  color: #d32f2f;
+}
+
+.success {
+  color: #2e7d32;
 }

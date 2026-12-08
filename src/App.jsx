@@ -1,125 +1,66 @@
 import "./App.css";
-
 import React, { useEffect, useState } from "react";
-import { Grid, Paper } from "@mui/material";
-import {
-  BrowserRouter as Router,
-  Navigate,
-  Route,
-  Routes,
-  useNavigate,
-} from "react-router-dom";
-
+import { BrowserRouter as Router, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import TopBar from "./components/TopBar";
-import UserDetail from "./components/UserDetail";
 import UserList from "./components/UserList";
+import UserDetail from "./components/UserDetail";
 import UserPhotos from "./components/UserPhotos";
 import UserComments from "./components/UserComments";
 import LoginRegister from "./components/LoginRegister";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { clearAuthSession, getStoredUser } from "./lib/fetchModelData";
 
-function AppContent() {
-  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
+function AppLayout() {
+  const [user, setUser] = useState(getStoredUser);
   const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const handleUnauthorized = () => {
-      setCurrentUser(null);
+    const onUnauth = () => {
+      setUser(null);
       navigate("/login-register", { replace: true });
     };
-    window.addEventListener("auth-unauthorized", handleUnauthorized);
-    return () => {
-      window.removeEventListener("auth-unauthorized", handleUnauthorized);
-    };
+    window.addEventListener("auth-unauthorized", onUnauth);
+    return () => window.removeEventListener("auth-unauthorized", onUnauth);
   }, [navigate]);
 
-  const handleLoginSuccess = (user) => {
-    setCurrentUser(user);
+  const handleLogin = (loggedInUser) => {
+    setUser(loggedInUser);
     setRefreshKey((k) => k + 1);
-    navigate(`/users/${user._id}`, { replace: true });
+    navigate(`/users/${loggedInUser._id}`, { replace: true });
   };
 
   const handleLogout = () => {
     clearAuthSession();
-    setCurrentUser(null);
+    setUser(null);
+    navigate("/login-register", { replace: true });
   };
 
-  const bumpRefresh = () => {
-    setRefreshKey((k) => k + 1);
-  };
+  const bumpRefresh = () => setRefreshKey((k) => k + 1);
 
   return (
     <div>
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <TopBar
-            currentUser={currentUser}
-            onLogout={handleLogout}
-            onPhotoUploaded={bumpRefresh}
-          />
-        </Grid>
-        <div className="main-topbar-buffer" />
-        <Grid item sm={3}>
-          <Paper className="main-grid-item" elevation={2}>
-            <UserList currentUser={currentUser} refreshKey={refreshKey} />
-          </Paper>
-        </Grid>
-        <Grid item sm={9}>
-          <Paper className="main-grid-item" elevation={2}>
-            <Routes>
-              <Route
-                path="/login-register"
-                element={
-                  currentUser ? (
-                    <Navigate to={`/users/${currentUser._id}`} replace />
-                  ) : (
-                    <LoginRegister onLoginSuccess={handleLoginSuccess} />
-                  )
-                }
-              />
-              <Route
-                path="/users/:userId"
-                element={
-                  <ProtectedRoute user={currentUser}>
-                    <UserDetail />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/photos/:userId"
-                element={
-                  <ProtectedRoute user={currentUser}>
-                    <UserPhotos
-                      refreshKey={refreshKey}
-                      onDataUpdated={bumpRefresh}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/comments/:userId"
-                element={
-                  <ProtectedRoute user={currentUser}>
-                    <UserComments />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="*"
-                element={
-                  currentUser ? (
-                    <Navigate to={`/users/${currentUser._id}`} replace />
-                  ) : (
-                    <Navigate to="/login-register" replace />
-                  )
-                }
-              />
-            </Routes>
-          </Paper>
-        </Grid>
-      </Grid>
+      <TopBar user={user} onLogout={handleLogout} onPhotoUploaded={bumpRefresh} />
+      <div className="layout">
+        <aside className="sidebar">
+          <UserList user={user} refreshKey={refreshKey} />
+        </aside>
+        <main className="content">
+          <Routes>
+            <Route
+              path="/login-register"
+              element={user ? <Navigate to={`/users/${user._id}`} replace /> : <LoginRegister onLogin={handleLogin} />}
+            />
+            <Route path="/users/:userId" element={<ProtectedRoute user={user}><UserDetail /></ProtectedRoute>} />
+            <Route
+              path="/photos/:userId"
+              element={<ProtectedRoute user={user}><UserPhotos refreshKey={refreshKey} onDataUpdated={bumpRefresh} /></ProtectedRoute>}
+            />
+            <Route path="/comments/:userId" element={<ProtectedRoute user={user}><UserComments /></ProtectedRoute>} />
+            <Route path="*" element={<Navigate to={user ? `/users/${user._id}` : "/login-register"} replace />} />
+          </Routes>
+        </main>
+      </div>
     </div>
   );
 }
@@ -127,7 +68,7 @@ function AppContent() {
 function App() {
   return (
     <Router>
-      <AppContent />
+      <AppLayout />
     </Router>
   );
 }
