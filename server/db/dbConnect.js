@@ -3,15 +3,11 @@ const path = require("path");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 async function dbConnect() {
-  const dbUrl = process.env.DB_URL || "mongodb://127.0.0.1:27017/photo_sharing";
-  try {
-    await mongoose.connect(dbUrl, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    console.log("Successfully connected to MongoDB Atlas!");
-  } catch (error) {
-    console.warn("Unable to connect to MongoDB Atlas, running in fallback mode:", error.message);
+  if (!process.env.DB_URL) {
+    throw new Error("DB_URL is missing in .env");
   }
+  await mongoose.connect(process.env.DB_URL);
+  console.log("Successfully connected to MongoDB Atlas!");
 }
 
 module.exports = dbConnect;

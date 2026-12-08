@@ -1,123 +1,123 @@
-import models from "../modelData/models";
+const TOKEN_KEY = "photo_sharing_token";
+const USER_KEY = "photo_sharing_user";
 
-export const SERVER_URL = "http://localhost:8081";
-
-function getFallbackData(url) {
+export function getStoredToken() {
   try {
-    const cleanUrl = url.split("?")[0];
-    if (cleanUrl.endsWith("/user/list")) {
-      const users = models.userListModel();
-      return users.map((u) => {
-        const photos = models.photoOfUserModel(u._id) || [];
-        let comment_count = 0;
-        users.forEach((otherUser) => {
-          const otherPhotos = models.photoOfUserModel(otherUser._id) || [];
-          otherPhotos.forEach((p) => {
-            if (p.comments) {
-              p.comments.forEach((c) => {
-                if (c.user && (c.user._id === u._id || c.user === u._id)) {
-                  comment_count += 1;
-                }
-              });
-            }
-          });
-        });
-        return {
-          _id: u._id,
-          first_name: u.first_name,
-          last_name: u.last_name,
-          photo_count: photos.length,
-          comment_count,
-        };
-      });
-    }
-
-    if (cleanUrl.includes("/user/")) {
-      const parts = cleanUrl.split("/user/");
-      const userId = parts[1];
-      const user = models.userModel(userId);
-      if (user) return user;
-    }
-
-    if (cleanUrl.includes("/photosOfUser/")) {
-      const parts = cleanUrl.split("/photosOfUser/");
-      const userId = parts[1];
-      const photos = models.photoOfUserModel(userId);
-      if (photos) return photos;
-    }
-
-    if (cleanUrl.includes("/commentsOfUser/")) {
-      const parts = cleanUrl.split("/commentsOfUser/");
-      const userId = parts[1];
-      const users = models.userListModel();
-      const comments = [];
-      users.forEach((u) => {
-        const uPhotos = models.photoOfUserModel(u._id) || [];
-        uPhotos.forEach((p) => {
-          if (p.comments) {
-            p.comments.forEach((c) => {
-              if (c.user && (c.user._id === userId || c.user === userId)) {
-                comments.push({
-                  _id: c._id,
-                  comment: c.comment,
-                  date_time: c.date_time,
-                  photo_id: p._id,
-                  file_name: p.file_name,
-                  photo_owner_id: u._id,
-                });
-              }
-            });
-          }
-        });
-      });
-      return comments;
-    }
+    return localStorage.getItem(TOKEN_KEY) || "";
   } catch (e) {
-    console.error("Fallback error:", e);
+    return "";
   }
-  return null;
+}
+
+export function getStoredUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function setAuthSession(user, token) {
+  try {
+    if (user) {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    }
+  } catch (e) {}
+}
+
+export function clearAuthSession() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  } catch (e) {}
+}
+
+export function getImageUrl(fileName) {
+  return `/images/${fileName}`;
+}
+
+function normalizeUrl(url) {
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
+  }
+  return url.startsWith("/") ? url : `/${url}`;
+}
+
+async function parseErrorMessage(res) {
+  const text = await res.text();
+  if (!text) {
+    return `Request failed with status ${res.status}`;
+  }
+  try {
+    const parsed = JSON.parse(text);
+    return parsed.message || parsed.error || text;
+  } catch (e) {
+    return text;
+  }
+}
+
+function buildAuthHeaders(extraHeaders = {}) {
+  const headers = { ...extraHeaders };
+  const token = getStoredToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function request(url, options = {}) {
+  const targetUrl = normalizeUrl(url);
+  const res = await fetch(targetUrl, {
+    ...options,
+    headers: buildAuthHeaders(options.headers || {}),
+  });
+
+  if (res.status === 401) {
+    clearAuthSession();
+    window.dispatchEvent(new Event("auth-unauthorized"));
+    const message = await parseErrorMessage(res);
+    const error = new Error(message);
+    error.status = 401;
+    throw error;
+  }
+
+  if (!res.ok) {
+    const message = await parseErrorMessage(res);
+    const error = new Error(message);
+    error.status = res.status;
+    throw error;
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  const data = contentType.includes("application/json")
+    ? await res.json()
+    : await res.text();
+
+  return { data };
 }
 
 function fetchModel(url) {
-  return new Promise((resolve, reject) => {
-    const targetUrl = url.startsWith("http://") || url.startsWith("https://")
-      ? url
-      : `${url.startsWith("/") ? "" : "/"}${url}`;
+  return request(url, { method: "GET" });
+}
 
-    fetch(targetUrl)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        resolve({ data });
-      })
-      .catch((err) => {
-        if (!url.startsWith("http")) {
-          fetch(`${SERVER_URL}${url.startsWith("/") ? "" : "/"}${url}`)
-            .then((res) => {
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              return res.json();
-            })
-            .then((data) => resolve({ data }))
-            .catch(() => {
-              const fallback = getFallbackData(url);
-              if (fallback !== null) {
-                return resolve({ data: fallback });
-              }
-              reject(err);
-            });
-          return;
-        }
+export function postModel(url, body = {}) {
+  return request(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
 
-        const fallback = getFallbackData(url);
-        if (fallback !== null) {
-          return resolve({ data: fallback });
-        }
-        reject(err);
-      });
+export function uploadPhoto(file) {
+  const formData = new FormData();
+  formData.append("uploadedphoto", file);
+  return request("/photos/new", {
+    method: "POST",
+    body: formData,
   });
 }
 

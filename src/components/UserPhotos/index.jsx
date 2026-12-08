@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from "react";
 import {
+  Alert,
+  Box,
+  Button,
   Card,
+  CardContent,
   CardHeader,
   CardMedia,
-  CardContent,
-  Typography,
   Divider,
-  Box,
+  TextField,
+  Typography,
 } from "@mui/material";
 import { useParams, Link } from "react-router-dom";
 import "./styles.css";
-import fetchModel, { SERVER_URL } from "../../lib/fetchModelData";
+import fetchModel, { getImageUrl, postModel } from "../../lib/fetchModelData";
 
 const formatDate = (dateString) => {
   if (!dateString) return "";
@@ -24,10 +27,13 @@ const formatDate = (dateString) => {
   });
 };
 
-function UserPhotos() {
+function UserPhotos({ refreshKey, onDataUpdated }) {
   const { userId } = useParams();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [commentInputs, setCommentInputs] = useState({});
+  const [commentErrors, setCommentErrors] = useState({});
+  const [submittingPhotoId, setSubmittingPhotoId] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -41,7 +47,55 @@ function UserPhotos() {
         setPhotos([]);
         setLoading(false);
       });
-  }, [userId]);
+  }, [userId, refreshKey]);
+
+  const handleCommentChange = (photoId, value) => {
+    setCommentInputs((prev) => ({ ...prev, [photoId]: value }));
+    if (commentErrors[photoId]) {
+      setCommentErrors((prev) => ({ ...prev, [photoId]: "" }));
+    }
+  };
+
+  const handleCommentSubmit = async (e, photoId) => {
+    e.preventDefault();
+    const text = (commentInputs[photoId] || "").trim();
+    if (!text) {
+      setCommentErrors((prev) => ({
+        ...prev,
+        [photoId]: "Comment cannot be empty.",
+      }));
+      return;
+    }
+
+    setSubmittingPhotoId(photoId);
+    setCommentErrors((prev) => ({ ...prev, [photoId]: "" }));
+
+    try {
+      const res = await postModel(`/commentsOfPhoto/${photoId}`, {
+        comment: text,
+      });
+      const newComment = res.data;
+
+      setPhotos((prevPhotos) =>
+        prevPhotos.map((photo) =>
+          photo._id === photoId
+            ? { ...photo, comments: [...(photo.comments || []), newComment] }
+            : photo
+        )
+      );
+      setCommentInputs((prev) => ({ ...prev, [photoId]: "" }));
+      if (onDataUpdated) {
+        onDataUpdated();
+      }
+    } catch (err) {
+      setCommentErrors((prev) => ({
+        ...prev,
+        [photoId]: err.message || "Failed to add comment.",
+      }));
+    } finally {
+      setSubmittingPhotoId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -64,13 +118,8 @@ function UserPhotos() {
             />
             <CardMedia
               component="img"
-              image={`${SERVER_URL}/images/${photo.file_name}`}
+              image={getImageUrl(photo.file_name)}
               alt="User uploaded photo"
-              onError={(e) => {
-                if (!e.target.src.endsWith(`/images/${photo.file_name}`)) {
-                  e.target.src = `/images/${photo.file_name}`;
-                }
-              }}
               sx={{ maxHeight: 500, objectFit: "contain", bgcolor: "#f5f5f5" }}
             />
             <CardContent>
@@ -117,9 +166,38 @@ function UserPhotos() {
                   </Box>
                 ))
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                   No comments yet.
                 </Typography>
+              )}
+
+              <Divider sx={{ my: 2 }} />
+
+              <Box
+                component="form"
+                onSubmit={(e) => handleCommentSubmit(e, photo._id)}
+                sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}
+              >
+                <TextField
+                  size="small"
+                  fullWidth
+                  placeholder="Write a comment..."
+                  value={commentInputs[photo._id] || ""}
+                  onChange={(e) => handleCommentChange(photo._id, e.target.value)}
+                />
+                <Button
+                  type="submit"
+                  variant="contained"
+                  disabled={submittingPhotoId === photo._id}
+                  sx={{ whiteSpace: "nowrap" }}
+                >
+                  {submittingPhotoId === photo._id ? "Posting..." : "Post"}
+                </Button>
+              </Box>
+              {commentErrors[photo._id] && (
+                <Alert severity="error" sx={{ mt: 1 }}>
+                  {commentErrors[photo._id]}
+                </Alert>
               )}
             </CardContent>
           </Card>

@@ -6,25 +6,42 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  Typography,
 } from "@mui/material";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import fetchModel from "../../lib/fetchModelData";
 import "./styles.css";
 
-function UserList() {
+function UserList({ currentUser, refreshKey }) {
   const [users, setUsers] = useState([]);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!currentUser) {
+      setUsers([]);
+      return;
+    }
+
     fetchModel("/user/list")
       .then((res) => {
         setUsers(res.data || []);
       })
       .catch((err) => {
         console.error("Error loading user list:", err);
+        setUsers([]);
       });
-  }, []);
+  }, [currentUser, refreshKey]);
+
+  if (!currentUser) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography variant="body2" color="text.secondary">
+          Please log in to view the user list.
+        </Typography>
+      </Box>
+    );
+  }
 
   return (
     <List component="nav" disablePadding>

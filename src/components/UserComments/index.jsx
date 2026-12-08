@@ -7,7 +7,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
-import fetchModel, { SERVER_URL } from "../../lib/fetchModelData";
+import fetchModel, { getImageUrl } from "../../lib/fetchModelData";
 import "./styles.css";
 
 function formatDateTime(isoString) {
@@ -50,7 +50,7 @@ function UserComments() {
   }
 
   return (
-    <Box>
+    <Box sx={{ p: 2 }}>
       <Typography variant="h5" sx={{ mb: 2, fontWeight: 600 }}>
         {user ? `Comments by ${user.first_name} ${user.last_name}` : "User Comments"}
       </Typography>
@@ -79,13 +79,8 @@ function UserComments() {
               <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
                 <Box
                   component="img"
-                  src={`${SERVER_URL}/images/${item.file_name}`}
+                  src={getImageUrl(item.file_name)}
                   alt="Photo thumbnail"
-                  onError={(e) => {
-                    if (!e.target.src.endsWith(`/images/${item.file_name}`)) {
-                      e.target.src = `/images/${item.file_name}`;
-                    }
-                  }}
                   sx={{
                     width: 90,
                     height: 70,
