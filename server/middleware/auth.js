@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 
 const JWT_SECRET = process.env.JWT_SECRET || "photo_sharing_secret_key_2026";
-const revokedTokens = [];
+const loggedOutTokens = [];
 
 function getToken(req) {
   const header = req.headers["authorization"];
@@ -14,7 +14,7 @@ function getToken(req) {
 
 function verifyToken(req, res, next) {
   const token = getToken(req);
-  if (!token || revokedTokens.includes(token)) {
+  if (!token || loggedOutTokens.includes(token)) {
     return res.status(401).send("Unauthorized");
   }
   try {
@@ -25,4 +25,4 @@ function verifyToken(req, res, next) {
   }
 }
 
-module.exports = { JWT_SECRET, revokedTokens, getToken, verifyToken };
+module.exports = { JWT_SECRET, loggedOutTokens, getToken, verifyToken };

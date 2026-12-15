@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { Link } from "react-router-dom";
-import fetchModel from "../../lib/fetchModelData";
 
-function UserList({ user, refreshKey, onLogout }) {
+function UserList({ user, reload, onLogout }) {
   const [users, setUsers] = useState([]);
 
   useEffect(() => {
@@ -10,9 +10,12 @@ function UserList({ user, refreshKey, onLogout }) {
       setUsers([]);
       return;
     }
-    const fetchData = async () => {
+    const fetchUsers = async () => {
       try {
-        const res = await fetchModel("/user/list");
+        const token = localStorage.getItem("token");
+        const res = await axios.get("/user/list", {
+          headers: { Authorization: "Bearer " + token },
+        });
         setUsers(res.data);
       } catch (err) {
         if (err.response && err.response.status === 401) {
@@ -21,8 +24,8 @@ function UserList({ user, refreshKey, onLogout }) {
         setUsers([]);
       }
     };
-    fetchData();
-  }, [user, refreshKey]);
+    fetchUsers();
+  }, [user, reload]);
 
   if (!user) return <p>Please log in to view users.</p>;
 

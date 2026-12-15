@@ -12,17 +12,10 @@ const port = process.env.PORT || 8081;
 
 app.use(cors());
 app.use(express.json());
-
 app.use("/images", express.static(path.join(__dirname, "images")));
 
 app.use("/admin", AdminRouter);
-app.use("/api/admin", AdminRouter);
-
 app.use("/user", UserRouter);
-app.use("/api/user", UserRouter);
-
-app.use("/api/photo", PhotoRouter);
-app.use("/photo", PhotoRouter);
 app.use("/", PhotoRouter);
 
 app.get("/", (req, res) => {
@@ -33,7 +26,7 @@ async function startServer() {
   try {
     await dbConnect();
     app.listen(port, () => {
-      console.log(`Server listening on port ${port}`);
+      console.log("Server listening on port " + port);
     });
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);

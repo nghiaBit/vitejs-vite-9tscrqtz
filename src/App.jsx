@@ -8,35 +8,36 @@ import UserPhotos from "./components/UserPhotos";
 import UserComments from "./components/UserComments";
 import LoginRegister from "./components/LoginRegister";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { clearAuthSession, getStoredUser } from "./lib/fetchModelData";
 
 function AppLayout() {
-  const [user, setUser] = useState(getStoredUser());
-  const [refreshKey, setRefreshKey] = useState(0);
+  const savedUser = localStorage.getItem("user");
+  const [user, setUser] = useState(savedUser ? JSON.parse(savedUser) : null);
+  const [reload, setReload] = useState(0);
   const navigate = useNavigate();
 
   const handleLogin = (loggedInUser) => {
     setUser(loggedInUser);
-    setRefreshKey(refreshKey + 1);
+    setReload(reload + 1);
     navigate("/users/" + loggedInUser._id);
   };
 
   const handleLogout = () => {
-    clearAuthSession();
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
     setUser(null);
     navigate("/login-register");
   };
 
-  const bumpRefresh = () => {
-    setRefreshKey(refreshKey + 1);
+  const handleReload = () => {
+    setReload(reload + 1);
   };
 
   return (
     <div>
-      <TopBar user={user} onLogout={handleLogout} onPhotoUploaded={bumpRefresh} />
+      <TopBar user={user} onLogout={handleLogout} onReload={handleReload} />
       <div className="layout">
         <aside className="sidebar">
-          <UserList user={user} refreshKey={refreshKey} onLogout={handleLogout} />
+          <UserList user={user} reload={reload} onLogout={handleLogout} />
         </aside>
         <main className="content">
           <Routes>
@@ -47,7 +48,7 @@ function AppLayout() {
             <Route path="/users/:userId" element={<ProtectedRoute user={user}><UserDetail /></ProtectedRoute>} />
             <Route
               path="/photos/:userId"
-              element={<ProtectedRoute user={user}><UserPhotos refreshKey={refreshKey} onDataUpdated={bumpRefresh} /></ProtectedRoute>}
+              element={<ProtectedRoute user={user}><UserPhotos reload={reload} onReload={handleReload} /></ProtectedRoute>}
             />
             <Route path="/comments/:userId" element={<ProtectedRoute user={user}><UserComments /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to={user ? "/users/" + user._id : "/login-register"} replace />} />

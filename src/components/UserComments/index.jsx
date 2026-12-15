@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { Link, useParams } from "react-router-dom";
-import fetchModel, { getImageUrl } from "../../lib/fetchModelData";
 
 function UserComments() {
   const { userId } = useParams();
@@ -12,8 +12,10 @@ function UserComments() {
     const fetchData = async () => {
       try {
         setError("");
-        const uRes = await fetchModel("/user/" + userId);
-        const cRes = await fetchModel("/commentsOfUser/" + userId);
+        const token = localStorage.getItem("token");
+        const headers = { Authorization: "Bearer " + token };
+        const uRes = await axios.get("/user/" + userId, { headers });
+        const cRes = await axios.get("/commentsOfUser/" + userId, { headers });
         setUser(uRes.data);
         setComments(cRes.data);
       } catch (err) {
@@ -33,7 +35,7 @@ function UserComments() {
       ) : (
         comments.map((c) => (
           <Link key={c._id} to={"/photos/" + c.photo_owner_id} className="card comment-row">
-            <img src={getImageUrl(c.file_name)} alt="Thumbnail" className="thumb" />
+            <img src={"/images/" + c.file_name} alt="Thumbnail" className="thumb" />
             <div>
               <p>"{c.comment}"</p>
               <small>{new Date(c.date_time).toLocaleString()}</small>

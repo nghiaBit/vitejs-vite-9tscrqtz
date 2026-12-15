@@ -1,50 +1,22 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { Link, useParams } from "react-router-dom";
-import fetchModel, { getImageUrl, postModel } from "../../lib/fetchModelData";
 
-function CommentForm({ photoId, onCommentAdded }) {
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!text.trim()) {
-      setError("Comment cannot be empty.");
-      return;
-    }
-    setError("");
-    try {
-      const res = await postModel("/commentsOfPhoto/" + photoId, { comment: text.trim() });
-      onCommentAdded(photoId, res.data);
-      setText("");
-    } catch (err) {
-      setError(err.response ? err.response.data : "Failed to add comment");
-    }
-  };
-
-  return (
-    <form className="comment-form" onSubmit={handleSubmit}>
-      <input
-        placeholder="Write a comment..."
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <button type="submit">Post</button>
-      {error && <span className="error">{error}</span>}
-    </form>
-  );
-}
-
-function UserPhotos({ refreshKey, onDataUpdated }) {
+function UserPhotos({ reload, onReload }) {
   const { userId } = useParams();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [commentText, setCommentText] = useState({});
+  const [commentError, setCommentError] = useState({});
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchPhotos = async () => {
       setLoading(true);
       try {
-        const res = await fetchModel("/photosOfUser/" + userId);
+        const token = localStorage.getItem("token");
+        const res = await axios.get("/photosOfUser/" + userId, {
+          headers: { Authorization: "Bearer " + token },
+        });
         setPhotos(res.data);
       } catch (err) {
         setPhotos([]);
@@ -52,18 +24,39 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
         setLoading(false);
       }
     };
-    fetchData();
-  }, [userId, refreshKey]);
+    fetchPhotos();
+  }, [userId, reload]);
 
-  const handleCommentAdded = (photoId, newComment) => {
-    const updated = photos.map((p) => {
-      if (p._id === photoId) {
-        return { ...p, comments: [...p.comments, newComment] };
-      }
-      return p;
-    });
-    setPhotos(updated);
-    onDataUpdated();
+  const handleAddComment = async (e, photoId) => {
+    e.preventDefault();
+    const text = (commentText[photoId] || "").trim();
+    if (!text) {
+      setCommentError({ ...commentError, [photoId]: "Comment cannot be empty." });
+      return;
+    }
+    setCommentError({ ...commentError, [photoId]: "" });
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.post(
+        "/commentsOfPhoto/" + photoId,
+        { comment: text },
+        { headers: { Authorization: "Bearer " + token } }
+      );
+      const updated = photos.map((p) => {
+        if (p._id === photoId) {
+          return { ...p, comments: [...p.comments, res.data] };
+        }
+        return p;
+      });
+      setPhotos(updated);
+      setCommentText({ ...commentText, [photoId]: "" });
+      onReload();
+    } catch (err) {
+      setCommentError({
+        ...commentError,
+        [photoId]: err.response ? err.response.data : "Failed to add comment",
+      });
+    }
   };
 
   if (loading) return <p>Loading photos...</p>;
@@ -74,7 +67,7 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
       {photos.map((photo) => (
         <div key={photo._id} className="card">
           <p><small>Posted on: {new Date(photo.date_time).toLocaleString()}</small></p>
-          <img src={getImageUrl(photo.file_name)} alt="User photo" className="photo-img" />
+          <img src={"/images/" + photo.file_name} alt="User photo" className="photo-img" />
           <h4>Comments:</h4>
           {photo.comments.length > 0 ? (
             photo.comments.map((c) => (
@@ -89,7 +82,15 @@ function UserPhotos({ refreshKey, onDataUpdated }) {
           ) : (
             <p>No comments yet.</p>
           )}
-          <CommentForm photoId={photo._id} onCommentAdded={handleCommentAdded} />
+          <form className="comment-form" onSubmit={(e) => handleAddComment(e, photo._id)}>
+            <input
+              placeholder="Write a comment..."
+              value={commentText[photo._id] || ""}
+              onChange={(e) => setCommentText({ ...commentText, [photo._id]: e.target.value })}
+            />
+            <button type="submit">Post</button>
+          </form>
+          {commentError[photo._id] && <p className="error">{commentError[photo._id]}</p>}
         </div>
       ))}
     </div>

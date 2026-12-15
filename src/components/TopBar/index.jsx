@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
-import fetchModel, { postModel, uploadPhoto } from "../../lib/fetchModelData";
 
-function TopBar({ user, onLogout, onPhotoUploaded }) {
+function TopBar({ user, onLogout, onReload }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [contextUser, setContextUser] = useState(null);
@@ -15,7 +15,11 @@ function TopBar({ user, onLogout, onPhotoUploaded }) {
 
   useEffect(() => {
     if (user && userId && (view === "users" || view === "photos" || view === "comments")) {
-      fetchModel("/user/" + userId)
+      const token = localStorage.getItem("token");
+      axios
+        .get("/user/" + userId, {
+          headers: { Authorization: "Bearer " + token },
+        })
         .then((res) => setContextUser(res.data))
         .catch(() => setContextUser(null));
     } else {
@@ -34,7 +38,10 @@ function TopBar({ user, onLogout, onPhotoUploaded }) {
 
   const handleLogout = async () => {
     try {
-      await postModel("/admin/logout", {});
+      const token = localStorage.getItem("token");
+      await axios.post("/admin/logout", {}, {
+        headers: { Authorization: "Bearer " + token },
+      });
     } catch (err) {}
     onLogout();
   };
@@ -44,10 +51,15 @@ function TopBar({ user, onLogout, onPhotoUploaded }) {
     if (!file) return;
     setStatus("Uploading...");
     try {
-      await uploadPhoto(file);
+      const token = localStorage.getItem("token");
+      const formData = new FormData();
+      formData.append("uploadedphoto", file);
+      await axios.post("/photos/new", formData, {
+        headers: { Authorization: "Bearer " + token },
+      });
       setStatus("");
       setShowUpload(false);
-      onPhotoUploaded();
+      onReload();
       navigate("/photos/" + user._id);
     } catch (err) {
       setStatus(err.response ? err.response.data : "Upload failed");

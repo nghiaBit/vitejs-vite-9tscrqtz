@@ -1,7 +1,7 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const User = require("../db/userModel");
-const { JWT_SECRET, revokedTokens, getToken } = require("../middleware/auth");
+const { JWT_SECRET, loggedOutTokens, getToken } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -39,12 +39,12 @@ router.post("/login", async (req, res) => {
 
 router.post("/logout", (req, res) => {
   const token = getToken(req);
-  if (!token || revokedTokens.includes(token)) {
+  if (!token || loggedOutTokens.includes(token)) {
     return res.status(400).send("No user is currently logged in");
   }
   try {
     jwt.verify(token, JWT_SECRET);
-    revokedTokens.push(token);
+    loggedOutTokens.push(token);
     res.json({ message: "Logged out successfully" });
   } catch (err) {
     res.status(400).send("No user is currently logged in");

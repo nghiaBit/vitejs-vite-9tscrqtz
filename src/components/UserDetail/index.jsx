@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { Link, useParams } from "react-router-dom";
-import fetchModel from "../../lib/fetchModelData";
 
 function UserDetail() {
   const { userId } = useParams();
@@ -8,16 +8,19 @@ function UserDetail() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchUser = async () => {
       try {
         setError("");
-        const res = await fetchModel("/user/" + userId);
+        const token = localStorage.getItem("token");
+        const res = await axios.get("/user/" + userId, {
+          headers: { Authorization: "Bearer " + token },
+        });
         setUser(res.data);
       } catch (err) {
         setError(err.response ? err.response.data : "Failed to load user");
       }
     };
-    fetchData();
+    fetchUser();
   }, [userId]);
 
   if (error) return <p className="error">{error}</p>;
