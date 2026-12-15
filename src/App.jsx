@@ -1,13 +1,13 @@
 import "./App.css";
 import React, { useState } from "react";
 import { BrowserRouter as Router, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import TopBar from "./components/TopBar";
-import UserList from "./components/UserList";
-import UserDetail from "./components/UserDetail";
-import UserPhotos from "./components/UserPhotos";
-import UserComments from "./components/UserComments";
-import LoginRegister from "./components/LoginRegister";
-import ProtectedRoute from "./components/ProtectedRoute";
+import TopBar from "./TopBar";
+import UserList from "./UserList";
+import UserDetail from "./UserDetail";
+import UserPhotos from "./UserPhotos";
+import UserComments from "./UserComments";
+import LoginRegister from "./LoginRegister";
+import ProtectedRoute from "./ProtectedRoute";
 
 function AppLayout() {
   const savedUser = localStorage.getItem("user");
