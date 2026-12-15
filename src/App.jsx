@@ -66,7 +66,11 @@ function AppLayout() {
             />
             <Route
               path="/photos/:userId"
-              element={<ProtectedRoute user={user}><UserPhotos reload={reload} onReload={handleReload} /></ProtectedRoute>}
+              element={
+                <ProtectedRoute user={user}>
+                  <UserPhotos currentUser={user} reload={reload} onReload={handleReload} />
+                </ProtectedRoute>
+              }
             />
             <Route path="/comments/:userId" element={<ProtectedRoute user={user}><UserComments /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to={user ? "/users/" + user._id : "/login-register"} replace />} />

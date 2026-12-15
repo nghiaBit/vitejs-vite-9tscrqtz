@@ -141,4 +141,48 @@ router.post("/photos/new", verifyToken, upload.single("uploadedphoto"), async (r
   }
 });
 
+router.put("/commentsOfPhoto/:comment_id", verifyToken, async (req, res) => {
+  const { comment } = req.body;
+  if (!comment || !comment.trim()) {
+    return res.status(400).send("Comment cannot be empty");
+  }
+  try {
+    const photo = await Photo.findOne({ "comments._id": req.params.comment_id });
+    if (!photo) return res.status(404).send("Comment not found");
+
+    const c = photo.comments.id(req.params.comment_id);
+    if (c.user_id.toString() !== req.user._id) {
+      return res.status(403).send("You can only edit your own comment");
+    }
+
+    c.comment = comment.trim();
+    await photo.save();
+    res.json({
+      _id: c._id,
+      comment: c.comment,
+      date_time: c.date_time,
+    });
+  } catch (err) {
+    res.status(400).send("Error updating comment");
+  }
+});
+
+router.delete("/commentsOfPhoto/:comment_id", verifyToken, async (req, res) => {
+  try {
+    const photo = await Photo.findOne({ "comments._id": req.params.comment_id });
+    if (!photo) return res.status(404).send("Comment not found");
+
+    const c = photo.comments.id(req.params.comment_id);
+    if (c.user_id.toString() !== req.user._id) {
+      return res.status(403).send("You can only delete your own comment");
+    }
+
+    photo.comments.pull(req.params.comment_id);
+    await photo.save();
+    res.json({ message: "Comment deleted" });
+  } catch (err) {
+    res.status(400).send("Error deleting comment");
+  }
+});
+
 module.exports = router;
