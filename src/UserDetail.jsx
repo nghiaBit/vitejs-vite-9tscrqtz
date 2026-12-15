@@ -8,48 +8,29 @@ function UserDetail({ currentUser, onUpdateUser }) {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [form, setForm] = useState({
-    first_name: "",
-    last_name: "",
-    occupation: "",
-    location: "",
-    description: "",
-  });
+  const [form, setForm] = useState({});
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
         setError("");
         setEditing(false);
-        setSaveError("");
         const token = localStorage.getItem("token");
         const res = await axios.get("/user/" + userId, {
           headers: { Authorization: "Bearer " + token },
         });
         setUser(res.data);
       } catch (err) {
-        setError(err.response ? err.response.data : "Failed to load user");
+        setError("Failed to load user");
       }
     };
     fetchUser();
   }, [userId]);
 
-  const handleStartEdit = () => {
-    setForm({
-      first_name: user.first_name || "",
-      last_name: user.last_name || "",
-      occupation: user.occupation || "",
-      location: user.location || "",
-      description: user.description || "",
-    });
-    setSaveError("");
-    setEditing(true);
-  };
-
   const handleSave = async (e) => {
     e.preventDefault();
     setSaveError("");
-    if (!form.first_name.trim() || !form.last_name.trim()) {
+    if (!form.first_name || !form.first_name.trim() || !form.last_name || !form.last_name.trim()) {
       setSaveError("First name and last name are required.");
       return;
     }
@@ -62,8 +43,7 @@ function UserDetail({ currentUser, onUpdateUser }) {
       setEditing(false);
       onUpdateUser(res.data);
     } catch (err) {
-      const msg = err.response && typeof err.response.data === "string" ? err.response.data : "";
-      setSaveError(msg && !msg.startsWith("<") ? msg : "Failed to update profile");
+      setSaveError("Failed to update profile");
     }
   };
 
@@ -80,27 +60,27 @@ function UserDetail({ currentUser, onUpdateUser }) {
           {saveError && <p className="error">{saveError}</p>}
           <input
             placeholder="First Name *"
-            value={form.first_name}
+            value={form.first_name || ""}
             onChange={(e) => setForm({ ...form, first_name: e.target.value })}
           />
           <input
             placeholder="Last Name *"
-            value={form.last_name}
+            value={form.last_name || ""}
             onChange={(e) => setForm({ ...form, last_name: e.target.value })}
           />
           <input
             placeholder="Occupation"
-            value={form.occupation}
+            value={form.occupation || ""}
             onChange={(e) => setForm({ ...form, occupation: e.target.value })}
           />
           <input
             placeholder="Location"
-            value={form.location}
+            value={form.location || ""}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
           />
           <input
             placeholder="Description"
-            value={form.description}
+            value={form.description || ""}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
           <div className="btn-group">
@@ -121,7 +101,15 @@ function UserDetail({ currentUser, onUpdateUser }) {
               View Photos
             </Link>
             {isOwnProfile && (
-              <button type="button" className="btn-secondary" onClick={handleStartEdit}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setForm(user);
+                  setSaveError("");
+                  setEditing(true);
+                }}
+              >
                 Edit Profile
               </button>
             )}

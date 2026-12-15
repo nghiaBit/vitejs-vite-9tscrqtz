@@ -10,11 +10,9 @@ function UserPhotos({ currentUser, reload, onReload }) {
   const [commentError, setCommentError] = useState({});
   const [editId, setEditId] = useState(null);
   const [editText, setEditText] = useState("");
-  const [editError, setEditError] = useState("");
 
   useEffect(() => {
     const fetchPhotos = async () => {
-      setLoading(true);
       try {
         const token = localStorage.getItem("token");
         const res = await axios.get("/photosOfUser/" + userId, {
@@ -40,77 +38,45 @@ function UserPhotos({ currentUser, reload, onReload }) {
     setCommentError({ ...commentError, [photoId]: "" });
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.post(
+      await axios.post(
         "/commentsOfPhoto/" + photoId,
         { comment: text },
         { headers: { Authorization: "Bearer " + token } }
       );
-      const updated = photos.map((p) => {
-        if (p._id === photoId) {
-          return { ...p, comments: [...p.comments, res.data] };
-        }
-        return p;
-      });
-      setPhotos(updated);
       setCommentText({ ...commentText, [photoId]: "" });
       onReload();
     } catch (err) {
-      const msg = err.response && typeof err.response.data === "string" ? err.response.data : "";
-      setCommentError({
-        ...commentError,
-        [photoId]: msg && !msg.startsWith("<") ? msg : "Failed to add comment",
-      });
+      setCommentError({ ...commentError, [photoId]: "Failed to add comment" });
     }
   };
 
-  const handleUpdateComment = async (e, photoId, commentId) => {
+  const handleUpdateComment = async (e, commentId) => {
     e.preventDefault();
-    if (!editText.trim()) {
-      setEditError("Comment cannot be empty.");
-      return;
-    }
-    setEditError("");
+    if (!editText.trim()) return;
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.put(
+      await axios.put(
         "/commentsOfPhoto/" + commentId,
         { comment: editText.trim() },
         { headers: { Authorization: "Bearer " + token } }
       );
-      const updated = photos.map((p) => {
-        if (p._id !== photoId) return p;
-        return {
-          ...p,
-          comments: p.comments.map((c) => (c._id === commentId ? { ...c, comment: res.data.comment } : c)),
-        };
-      });
-      setPhotos(updated);
       setEditId(null);
       setEditText("");
+      onReload();
     } catch (err) {
-      const msg = err.response && typeof err.response.data === "string" ? err.response.data : "";
-      setEditError(msg && !msg.startsWith("<") ? msg : "Failed to update comment");
+      alert("Failed to update comment");
     }
   };
 
-  const handleDeleteComment = async (photoId, commentId) => {
+  const handleDeleteComment = async (commentId) => {
     try {
       const token = localStorage.getItem("token");
       await axios.delete("/commentsOfPhoto/" + commentId, {
         headers: { Authorization: "Bearer " + token },
       });
-      const updated = photos.map((p) => {
-        if (p._id !== photoId) return p;
-        return {
-          ...p,
-          comments: p.comments.filter((c) => c._id !== commentId),
-        };
-      });
-      setPhotos(updated);
       onReload();
     } catch (err) {
-      const msg = err.response && typeof err.response.data === "string" ? err.response.data : "";
-      alert(msg && !msg.startsWith("<") ? msg : "Failed to delete comment");
+      alert("Failed to delete comment");
     }
   };
 
@@ -133,26 +99,13 @@ function UserPhotos({ currentUser, reload, onReload }) {
                 <small>({new Date(c.date_time).toLocaleString()})</small>
 
                 {editId === c._id ? (
-                  <>
-                    <form className="comment-form" onSubmit={(e) => handleUpdateComment(e, photo._id, c._id)}>
-                      <input
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                      />
-                      <button type="submit" className="btn-sm">Save</button>
-                      <button
-                        type="button"
-                        className="btn-sm btn-secondary"
-                        onClick={() => {
-                          setEditId(null);
-                          setEditError("");
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </form>
-                    {editError && <p className="error">{editError}</p>}
-                  </>
+                  <form className="comment-form" onSubmit={(e) => handleUpdateComment(e, c._id)}>
+                    <input value={editText} onChange={(e) => setEditText(e.target.value)} />
+                    <button type="submit" className="btn-sm">Save</button>
+                    <button type="button" className="btn-sm btn-secondary" onClick={() => setEditId(null)}>
+                      Cancel
+                    </button>
+                  </form>
                 ) : (
                   <>
                     <p>{c.comment}</p>
@@ -164,7 +117,6 @@ function UserPhotos({ currentUser, reload, onReload }) {
                           onClick={() => {
                             setEditId(c._id);
                             setEditText(c.comment);
-                            setEditError("");
                           }}
                         >
                           Edit
@@ -172,7 +124,7 @@ function UserPhotos({ currentUser, reload, onReload }) {
                         <button
                           type="button"
                           className="btn-sm btn-danger"
-                          onClick={() => handleDeleteComment(photo._id, c._id)}
+                          onClick={() => handleDeleteComment(c._id)}
                         >
                           Delete
                         </button>
