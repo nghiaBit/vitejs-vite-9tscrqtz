@@ -32,6 +32,17 @@ function AppLayout() {
     setReload(reload + 1);
   };
 
+  const handleUpdateUser = (updatedUser) => {
+    const newUser = {
+      ...user,
+      first_name: updatedUser.first_name,
+      last_name: updatedUser.last_name,
+    };
+    localStorage.setItem("user", JSON.stringify(newUser));
+    setUser(newUser);
+    setReload(reload + 1);
+  };
+
   return (
     <div>
       <TopBar user={user} onLogout={handleLogout} onReload={handleReload} />
@@ -45,7 +56,14 @@ function AppLayout() {
               path="/login-register"
               element={user ? <Navigate to={"/users/" + user._id} replace /> : <LoginRegister onLogin={handleLogin} />}
             />
-            <Route path="/users/:userId" element={<ProtectedRoute user={user}><UserDetail /></ProtectedRoute>} />
+            <Route
+              path="/users/:userId"
+              element={
+                <ProtectedRoute user={user}>
+                  <UserDetail currentUser={user} onUpdateUser={handleUpdateUser} />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/photos/:userId"
               element={<ProtectedRoute user={user}><UserPhotos reload={reload} onReload={handleReload} /></ProtectedRoute>}

@@ -156,19 +156,34 @@
   border-color: #1976d2;
 }
 
-.card > a {
+.btn-group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.btn-primary {
   display: inline-block;
-  margin-top: 8px;
-  padding: 8px 16px;
+  padding: 6px 14px;
   background: #1976d2;
   color: #fff;
   border-radius: 4px;
   font-size: 14px;
 }
 
-.card > a:hover {
+.btn-primary:hover {
   background: #1565c0;
   text-decoration: none;
+}
+
+.btn-secondary {
+  background: #e0e4ea;
+  color: #222;
+}
+
+.btn-secondary:hover {
+  background: #cfd6e0;
 }
 
 .photo-img {
