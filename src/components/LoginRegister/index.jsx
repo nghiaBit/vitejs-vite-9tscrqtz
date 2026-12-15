@@ -24,15 +24,17 @@ const REG_FIELDS = [
 ];
 
 function LoginRegister({ onLogin }) {
+  const [isRegister, setIsRegister] = useState(false);
   const [creds, setCreds] = useState({ login_name: "", password: "" });
   const [loginError, setLoginError] = useState("");
+  const [loginSuccess, setLoginSuccess] = useState("");
   const [reg, setReg] = useState(EMPTY_REG);
   const [regError, setRegError] = useState("");
-  const [regSuccess, setRegSuccess] = useState("");
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError("");
+    setLoginSuccess("");
     if (!creds.login_name.trim() || !creds.password) {
       setLoginError("Please enter login name and password.");
       return;
@@ -58,7 +60,6 @@ function LoginRegister({ onLogin }) {
   const handleRegister = async (e) => {
     e.preventDefault();
     setRegError("");
-    setRegSuccess("");
     if (!reg.login_name.trim() || !reg.password || !reg.first_name.trim() || !reg.last_name.trim()) {
       setRegError("Login name, password, first name and last name are required.");
       return;
@@ -77,47 +78,79 @@ function LoginRegister({ onLogin }) {
         occupation: reg.occupation,
         description: reg.description,
       });
-      setRegSuccess("Registered " + reg.login_name.trim() + " successfully!");
+      setLoginSuccess("Registered " + reg.login_name.trim() + " successfully! Please log in.");
+      setLoginError("");
+      setCreds({ login_name: reg.login_name.trim(), password: "" });
       setReg(EMPTY_REG);
+      setIsRegister(false);
     } catch (err) {
       setRegError(err.response ? err.response.data : "Registration failed.");
     }
   };
 
   return (
-    <div className="auth-grid">
-      <form className="card" onSubmit={handleLogin}>
-        <h3>Login</h3>
-        {loginError && <p className="error">{loginError}</p>}
-        <input
-          placeholder="Login Name"
-          value={creds.login_name}
-          onChange={(e) => setCreds({ ...creds, login_name: e.target.value })}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={creds.password}
-          onChange={(e) => setCreds({ ...creds, password: e.target.value })}
-        />
-        <button type="submit">Login</button>
-      </form>
-
-      <form className="card" onSubmit={handleRegister}>
-        <h3>Register New User</h3>
-        {regError && <p className="error">{regError}</p>}
-        {regSuccess && <p className="success">{regSuccess}</p>}
-        {REG_FIELDS.map((f) => (
+    <div className="auth-box">
+      {!isRegister ? (
+        <form className="card" onSubmit={handleLogin}>
+          <h3>Login</h3>
+          {loginError && <p className="error">{loginError}</p>}
+          {loginSuccess && <p className="success">{loginSuccess}</p>}
           <input
-            key={f.name}
-            type={f.type || "text"}
-            placeholder={f.label}
-            value={reg[f.name]}
-            onChange={(e) => setReg({ ...reg, [f.name]: e.target.value })}
+            placeholder="Login Name"
+            value={creds.login_name}
+            onChange={(e) => setCreds({ ...creds, login_name: e.target.value })}
           />
-        ))}
-        <button type="submit">Register Me</button>
-      </form>
+          <input
+            type="password"
+            placeholder="Password"
+            value={creds.password}
+            onChange={(e) => setCreds({ ...creds, password: e.target.value })}
+          />
+          <button type="submit">Login</button>
+          <p className="auth-switch">
+            Don't have an account?{" "}
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => {
+                setIsRegister(true);
+                setLoginError("");
+                setLoginSuccess("");
+              }}
+            >
+              Register
+            </button>
+          </p>
+        </form>
+      ) : (
+        <form className="card" onSubmit={handleRegister}>
+          <h3>Register New User</h3>
+          {regError && <p className="error">{regError}</p>}
+          {REG_FIELDS.map((f) => (
+            <input
+              key={f.name}
+              type={f.type || "text"}
+              placeholder={f.label}
+              value={reg[f.name]}
+              onChange={(e) => setReg({ ...reg, [f.name]: e.target.value })}
+            />
+          ))}
+          <button type="submit">Register Me</button>
+          <p className="auth-switch">
+            Already have an account?{" "}
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => {
+                setIsRegister(false);
+                setRegError("");
+              }}
+            >
+              Back to Login
+            </button>
+          </p>
+        </form>
+      )}
     </div>
   );
 }

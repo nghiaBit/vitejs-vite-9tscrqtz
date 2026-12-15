@@ -102,11 +102,28 @@
   background: #d32f2f;
 }
 
-.auth-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  align-items: start;
+.auth-box {
+  max-width: 420px;
+  margin: 20px auto;
+}
+
+.auth-switch {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: #555;
+}
+
+.btn-link {
+  background: none;
+  color: #1976d2;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-link:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 .card {
@@ -241,9 +258,5 @@
     width: 100%;
     border-right: none;
     border-bottom: 1px solid #e0e4ea;
-  }
-
-  .auth-grid {
-    grid-template-columns: 1fr;
   }
 }
