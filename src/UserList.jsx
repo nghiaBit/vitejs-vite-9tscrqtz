@@ -38,7 +38,8 @@ function UserList({ user, reload, onLogout }) {
           </Link>
           <span>
             <span className="badge badge-green">{u.photo_count || 0}</span>
-            <Link to={"/comments/" + u._id} className="badge badge-red">
+            {/* chuyển sang danh sách comments của 1 user đang dc chọn */}
+            <Link to={"/comments/" + u._id} className="badge badge-red"> 
               {u.comment_count || 0}
             </Link>
           </span>

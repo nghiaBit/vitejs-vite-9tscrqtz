@@ -7,7 +7,7 @@ const { verifyToken } = require("../middleware/auth");
 
 const router = express.Router();
 const imagesDir = path.join(__dirname, "../images");
-
+// __dirname ở đây là thư mục server/routes
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, imagesDir),
   filename: (req, file, cb) => {
@@ -25,7 +25,7 @@ router.get("/photosOfUser/:id", verifyToken, async (req, res) => {
     const photos = await Photo.find({ user_id: req.params.id });
     const users = await User.find({}, "_id first_name last_name");
     const userMap = {};
-    for (const u of users) {
+    for (const u of users) {//lưu thông tin từng người dùng vào userMap
       userMap[u._id.toString()] = {
         _id: u._id,
         first_name: u.first_name,
@@ -43,18 +43,18 @@ router.get("/photosOfUser/:id", verifyToken, async (req, res) => {
           last_name: "User",
         };
         comments.push({
-          _id: c._id,
+          _id: c._id, // id của comment
           comment: c.comment,
           date_time: c.date_time,
-          user: author,
+          user: author,//id của user - đăng comment, firstname, lastname
         });
       }
       result.push({
-        _id: p._id,
-        user_id: p.user_id,
-        file_name: p.file_name,
-        date_time: p.date_time,
-        comments: comments,
+        _id: p._id, // id của ảnh
+        user_id: p.user_id, // user_id của người đăng ảnh
+        file_name: p.file_name, // tên file
+        date_time: p.date_time, // thời gian đăng ảnh
+        comments: comments, // danh sách các comment của ảnh
       });
     }
 
@@ -108,7 +108,7 @@ router.post("/commentsOfPhoto/:photo_id", verifyToken, async (req, res) => {
     });
     await photo.save();
 
-    const saved = photo.comments[photo.comments.length - 1];
+    const saved = photo.comments[photo.comments.length - 1]; // document của bình luận vừa thêm
     res.json({
       _id: saved._id,
       comment: saved.comment,
@@ -125,6 +125,7 @@ router.post("/commentsOfPhoto/:photo_id", verifyToken, async (req, res) => {
 });
 
 router.post("/photos/new", verifyToken, upload.single("uploadedphoto"), async (req, res) => {
+  // upload.single("uploadedphoto") là middleware của Multer dùng để nhận một file từ trường uploadedphoto trong request tải ảnh lên.
   if (!req.file) {
     return res.status(400).send("No file uploaded");
   }

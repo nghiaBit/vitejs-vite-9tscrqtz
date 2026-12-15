@@ -96,7 +96,7 @@ router.get("/:id", verifyToken, async (req, res) => {
 });
 
 router.put("/:id", verifyToken, async (req, res) => {
-  if (req.params.id !== req.user._id) {
+  if (req.params.id !== req.user._id) { // req.user: Payload của JWT đã được verifyToken() xác thực và gán vào req.user
     return res.status(403).send("You can only edit your own profile");
   }
   const { first_name, last_name, location, description, occupation } = req.body;

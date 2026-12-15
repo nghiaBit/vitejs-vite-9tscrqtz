@@ -30,7 +30,7 @@ function UserPhotos({ currentUser, reload, onReload }) {
 
   const handleAddComment = async (e, photoId) => {
     e.preventDefault();
-    const text = (commentText[photoId] || "").trim();
+    const text = (commentText[photoId] || "").trim();// nội dung đang gõ trong ô bình luận ảnh
     if (!text) {
       setCommentError({ ...commentError, [photoId]: "Comment cannot be empty." });
       return;
@@ -43,7 +43,7 @@ function UserPhotos({ currentUser, reload, onReload }) {
         { comment: text },
         { headers: { Authorization: "Bearer " + token } }
       );
-      setCommentText({ ...commentText, [photoId]: "" });
+      setCommentText({ ...commentText, [photoId]: "" }); 
       onReload();
     } catch (err) {
       setCommentError({ ...commentError, [photoId]: "Failed to add comment" });
@@ -98,7 +98,7 @@ function UserPhotos({ currentUser, reload, onReload }) {
                 </Link>{" "}
                 <small>({new Date(c.date_time).toLocaleString()})</small>
 
-                {editId === c._id ? (
+                {editId === c._id ? (// Chọn giữa form sửa / hay nội dung bình luận
                   <form className="comment-form" onSubmit={(e) => handleUpdateComment(e, c._id)}>
                     <input value={editText} onChange={(e) => setEditText(e.target.value)} />
                     <button type="submit" className="btn-sm">Save</button>
@@ -109,7 +109,7 @@ function UserPhotos({ currentUser, reload, onReload }) {
                 ) : (
                   <>
                     <p>{c.comment}</p>
-                    {currentUser && currentUser._id === c.user._id && (
+                    {currentUser && currentUser._id === c.user._id && ( // kiểm tra xem Id của người dùng đang đăng nhập hiện tại có = id của comment không?
                       <div className="comment-actions">
                         <button
                           type="button"

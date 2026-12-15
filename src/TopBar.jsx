@@ -5,10 +5,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 function TopBar({ user, onLogout, onReload }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [contextUser, setContextUser] = useState(null);
-  const [showUpload, setShowUpload] = useState(false);
+  const [contextUser, setContextUser] = useState(null); // thông tin chủa người có trang được xem
+  const [showUpload, setShowUpload] = useState(false); // quyết định có hiện ô chọn file?
   const [status, setStatus] = useState("");
 
+  //Đọc URL để biết đang xem trang nào /photos/id-an => ["", "photos", "id-an"]
   const parts = location.pathname.split("/");
   const view = parts[1];
   const userId = parts[2];

@@ -43,8 +43,8 @@ router.post("/logout", (req, res) => {
     return res.status(400).send("No user is currently logged in");
   }
   try {
-    jwt.verify(token, JWT_SECRET);
-    loggedOutTokens.push(token);
+    jwt.verify(token, JWT_SECRET); // kiểm tra token hợp lệ 
+    loggedOutTokens.push(token);//Đưa token vào danh sách đã đăng xuất
     res.json({ message: "Logged out successfully" });
   } catch (err) {
     res.status(400).send("No user is currently logged in");
