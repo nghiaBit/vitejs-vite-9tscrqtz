@@ -62,7 +62,8 @@ function UserDetail({ currentUser, onUpdateUser }) {
       setEditing(false);
       onUpdateUser(res.data);
     } catch (err) {
-      setSaveError(err.response ? err.response.data : "Failed to update profile");
+      const msg = err.response && typeof err.response.data === "string" ? err.response.data : "";
+      setSaveError(msg && !msg.startsWith("<") ? msg : "Failed to update profile");
     }
   };
 
