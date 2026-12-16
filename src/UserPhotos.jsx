@@ -2,14 +2,12 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useParams } from "react-router-dom";
 
-function UserPhotos({ currentUser, reload, onReload }) {
+function UserPhotos({ reload, onReload }) {
   const { userId } = useParams();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [commentText, setCommentText] = useState({});
   const [commentError, setCommentError] = useState({});
-  const [editId, setEditId] = useState(null);
-  const [editText, setEditText] = useState("");
 
   useEffect(() => {
     const fetchPhotos = async () => {
@@ -50,36 +48,6 @@ function UserPhotos({ currentUser, reload, onReload }) {
     }
   };
 
-  const handleUpdateComment = async (e, commentId) => {
-    e.preventDefault();
-    if (!editText.trim()) return;
-    try {
-      const token = localStorage.getItem("token");
-      await axios.put(
-        "/commentsOfPhoto/" + commentId,
-        { comment: editText.trim() },
-        { headers: { Authorization: "Bearer " + token } }
-      );
-      setEditId(null);
-      setEditText("");
-      onReload();
-    } catch (err) {
-      alert("Failed to update comment");
-    }
-  };
-
-  const handleDeleteComment = async (commentId) => {
-    try {
-      const token = localStorage.getItem("token");
-      await axios.delete("/commentsOfPhoto/" + commentId, {
-        headers: { Authorization: "Bearer " + token },
-      });
-      onReload();
-    } catch (err) {
-      alert("Failed to delete comment");
-    }
-  };
-
   if (loading) return <p>Loading photos...</p>;
   if (photos.length === 0) return <p>This user does not have any photos.</p>;
 
@@ -97,41 +65,7 @@ function UserPhotos({ currentUser, reload, onReload }) {
                   <b>{c.user.first_name} {c.user.last_name}</b>
                 </Link>{" "}
                 <small>({new Date(c.date_time).toLocaleString()})</small>
-
-                {editId === c._id ? (// Chọn giữa form sửa / hay nội dung bình luận
-                  <form className="comment-form" onSubmit={(e) => handleUpdateComment(e, c._id)}>
-                    <input value={editText} onChange={(e) => setEditText(e.target.value)} />
-                    <button type="submit" className="btn-sm">Save</button>
-                    <button type="button" className="btn-sm btn-secondary" onClick={() => setEditId(null)}>
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <p>{c.comment}</p>
-                    {currentUser && currentUser._id === c.user._id && ( // kiểm tra xem Id của người dùng đang đăng nhập hiện tại có = id của comment không?
-                      <div className="comment-actions">
-                        <button
-                          type="button"
-                          className="btn-sm btn-secondary"
-                          onClick={() => {
-                            setEditId(c._id);
-                            setEditText(c.comment);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-sm btn-danger"
-                          onClick={() => handleDeleteComment(c._id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
+                <p>{c.comment}</p>
               </div>
             ))
           ) : (

@@ -95,37 +95,4 @@ router.get("/:id", verifyToken, async (req, res) => {
   }
 });
 
-router.put("/:id", verifyToken, async (req, res) => {
-  if (req.params.id !== req.user._id) { // req.user: Payload của JWT đã được verifyToken() xác thực và gán vào req.user
-    return res.status(403).send("You can only edit your own profile");
-  }
-  const { first_name, last_name, location, description, occupation } = req.body;
-  if (!first_name || !first_name.trim() || !last_name || !last_name.trim()) {
-    return res.status(400).send("First name and last name are required");
-  }
-  try {
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      return res.status(404).send("User not found");
-    }
-    user.first_name = first_name.trim();
-    user.last_name = last_name.trim();
-    user.location = location || "";
-    user.description = description || "";
-    user.occupation = occupation || "";
-    await user.save();
-
-    res.json({
-      _id: user._id,
-      first_name: user.first_name,
-      last_name: user.last_name,
-      location: user.location,
-      description: user.description,
-      occupation: user.occupation,
-    });
-  } catch (err) {
-    res.status(400).send("Error updating profile");
-  }
-});
-
 module.exports = router;
